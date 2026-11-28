@@ -5480,9 +5480,11 @@ async function loadHubFlyers() {
   try {
     const snap = await getDocs(query(
       collection(db, 'hub_scheduled_flyers'),
-      where('channelId', '==', _hubSelectedChannelId)
+      where('ownerId', '==', currentUser.uid)
     ));
-    const unsent = snap.docs.filter(d => d.data().sent === false);
+    const unsent = snap.docs.filter(d =>
+      d.data().channelId === _hubSelectedChannelId && d.data().sent === false
+    );
 
     if (!unsent.length) {
       list.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8;margin:0;">No scheduled flyers yet.</p>';

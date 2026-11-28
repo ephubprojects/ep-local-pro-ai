@@ -254,7 +254,7 @@ function subscribeMessages() {
       playedSet.add(msgId);
 
       const msgMs = data.createdAt?.toMillis?.() ?? Date.now();
-      if (msgMs < PAGE_LOAD_MS - 5000) return;
+      if (msgMs < PAGE_LOAD_MS - 5000 && !data.scheduledFlyer) return;
 
       const isMine    = data.from === identity?.from;
       const fromLabel = isMine ? 'You' : (data.fromName || (data.from === 'org' ? 'Organizer' : 'User'));
