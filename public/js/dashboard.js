@@ -5251,29 +5251,25 @@ async function _loadHubChannelDetails() {
       });
     };
 
-    // Invite link card
+    // Invite link card — auto-generate code if channel predates this feature
+    if (!data.inviteCode) {
+      const newCode = _genHubCode() + _genHubCode();
+      await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), { inviteCode: newCode });
+      data.inviteCode = newCode;
+    }
     const invLinkCard = qs('#hubInviteLinkCard');
     if (invLinkCard) {
       invLinkCard.classList.remove('hidden');
-      if (data.inviteCode) {
-        const inviteUrl = `https://ep-local-pro-ai.netlify.app/channel?c=${_hubSelectedChannelId}&j=${data.inviteCode}`;
-        qs('#hubInviteLinkText').textContent = inviteUrl;
-        qs('#hubCopyInviteLinkBtn').onclick = () => {
-          navigator.clipboard.writeText(inviteUrl).then(() => {
-            const btn = qs('#hubCopyInviteLinkBtn');
-            btn.textContent = '✓ Copied';
-            setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
-          });
-        };
-        qs('#hubResetInviteBtn').onclick = resetInviteCode;
-        qs('#hubGenerateInviteBtn')?.classList.add('hidden');
-      } else {
-        qs('#hubInviteLinkText').textContent = 'No invite link yet.';
-        qs('#hubCopyInviteLinkBtn').classList.add('hidden');
-        qs('#hubResetInviteBtn').classList.add('hidden');
-        qs('#hubGenerateInviteBtn')?.classList.remove('hidden');
-        qs('#hubGenerateInviteBtn').onclick = resetInviteCode;
-      }
+      const inviteUrl = `https://ep-local-pro-ai.netlify.app/channel?c=${_hubSelectedChannelId}&j=${data.inviteCode}`;
+      qs('#hubInviteLinkText').textContent = inviteUrl;
+      qs('#hubCopyInviteLinkBtn').onclick = () => {
+        navigator.clipboard.writeText(inviteUrl).then(() => {
+          const btn = qs('#hubCopyInviteLinkBtn');
+          btn.textContent = '✓ Copied';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+        });
+      };
+      qs('#hubResetInviteBtn').onclick = resetInviteCode;
     }
 
     qs('#hubFlyerCard')?.classList.remove('hidden');
