@@ -13,10 +13,11 @@ import {
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
 
 // ── URL params ───────────────────────────────────────────────
-const params     = new URLSearchParams(window.location.search);
-const channelId  = params.get('c');
-const memberCode = params.get('m');   // member mode
-const orgToken   = params.get('o');   // organizer mode
+const params      = new URLSearchParams(window.location.search);
+const channelId   = params.get('c');
+const memberCode  = params.get('m');   // member mode
+const orgToken    = params.get('o');   // organizer mode
+const inviteCode  = params.get('j');   // join/invite mode
 
 // ── Identity (set after auth) ─────────────────────────────────
 let identity = null;
@@ -103,6 +104,12 @@ init();
 
 async function init() {
   registerSW();
+
+  // Invite/join mode — show join form, skip regular channel init
+  if (channelId && inviteCode && !memberCode && !orgToken) {
+    return initJoinScreen();
+  }
+
   if (!channelId || (!memberCode && !orgToken)) {
     return showError('Missing Parameters', 'The link you followed is incomplete. Ask your organizer for a new link.');
   }
@@ -890,12 +897,61 @@ async function sendChPush(fromName, to) {
   } catch {}
 }
 
+const $join = document.getElementById('chJoin');
+
 // ── UI helpers ───────────────────────────────────────────────
 function showScreen(name) {
-  [$loading, $error, $main].forEach(el => el?.classList.add('hidden'));
+  [$loading, $error, $main, $join].forEach(el => el?.classList.add('hidden'));
   if (name === 'loading') $loading?.classList.remove('hidden');
   if (name === 'error')   $error?.classList.remove('hidden');
   if (name === 'main')    $main?.classList.remove('hidden');
+  if (name === 'join')    $join?.classList.remove('hidden');
+}
+
+async function initJoinScreen() {
+  if (!channelId || !inviteCode) {
+    return showError('Invalid Link', 'This invite link is incomplete.');
+  }
+  try {
+    const channelSnap = await getDoc(doc(db, 'hub_channels', channelId));
+    if (!channelSnap.exists()) {
+      return showError('Invalid Link', 'This channel no longer exists. Ask your organizer for a new link.');
+    }
+    document.getElementById('chJoinChannelName').textContent =
+      `Join "${channelSnap.data().name || 'EP HUB Channel'}"`;
+    showScreen('join');
+
+    document.getElementById('chJoinBtn').addEventListener('click', async () => {
+      const name = (document.getElementById('chJoinName').value || '').trim();
+      const role = (document.getElementById('chJoinRole').value || '').trim() || 'Member';
+      const status = document.getElementById('chJoinStatus');
+      const btn    = document.getElementById('chJoinBtn');
+
+      if (!name) { status.textContent = 'Please enter your name.'; return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Joining…';
+      status.textContent = '';
+
+      try {
+        const resp = await fetch('/.netlify/functions/hub-join', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ channelId, inviteCode, name, role })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.channelUrl) throw new Error(data.error || 'Failed to join');
+        window.location.href = data.channelUrl;
+      } catch (err) {
+        status.textContent = `❌ ${err.message}`;
+        btn.disabled = false;
+        btn.textContent = 'Join Channel';
+      }
+    });
+  } catch (err) {
+    console.error('initJoinScreen error:', err);
+    showError('Connection Error', 'Failed to connect. Check your internet and try again.');
+  }
 }
 
 function showError(title, msg) {

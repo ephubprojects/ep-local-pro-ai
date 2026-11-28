@@ -163,7 +163,8 @@ service cloud.firestore {
     // channel.js reads to validate member code; updates only presence fields.
     match /hub_members/{memberId} {
       allow read: if true;
-      allow create: if isAuth();
+      // hub-join function (unauthenticated) creates members via invite link
+      allow create: if true;
       allow update: if isAdmin()
         || (isAuth() && resource.data.ownerId == request.auth.uid)
         || request.resource.data.diff(resource.data).affectedKeys()

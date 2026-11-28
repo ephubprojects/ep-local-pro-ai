@@ -5195,6 +5195,7 @@ async function loadHubChannels() {
       addUserCard.classList.add('hidden');
       usersCard.classList.add('hidden');
       qs('#hubFlyerCard')?.classList.add('hidden');
+      qs('#hubInviteLinkCard')?.classList.add('hidden');
       _hubSelectedChannelId = null;
       return;
     }
@@ -5249,6 +5250,31 @@ async function _loadHubChannelDetails() {
         setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
       });
     };
+
+    // Invite link card
+    const invLinkCard = qs('#hubInviteLinkCard');
+    if (invLinkCard) {
+      invLinkCard.classList.remove('hidden');
+      if (data.inviteCode) {
+        const inviteUrl = `https://ep-local-pro-ai.netlify.app/channel?c=${_hubSelectedChannelId}&j=${data.inviteCode}`;
+        qs('#hubInviteLinkText').textContent = inviteUrl;
+        qs('#hubCopyInviteLinkBtn').onclick = () => {
+          navigator.clipboard.writeText(inviteUrl).then(() => {
+            const btn = qs('#hubCopyInviteLinkBtn');
+            btn.textContent = '✓ Copied';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+          });
+        };
+        qs('#hubResetInviteBtn').onclick = resetInviteCode;
+        qs('#hubGenerateInviteBtn')?.classList.add('hidden');
+      } else {
+        qs('#hubInviteLinkText').textContent = 'No invite link yet.';
+        qs('#hubCopyInviteLinkBtn').classList.add('hidden');
+        qs('#hubResetInviteBtn').classList.add('hidden');
+        qs('#hubGenerateInviteBtn')?.classList.remove('hidden');
+        qs('#hubGenerateInviteBtn').onclick = resetInviteCode;
+      }
+    }
 
     qs('#hubFlyerCard')?.classList.remove('hidden');
     qs('#hubFlyerSaveBtn').onclick = scheduleHubFlyer;
@@ -5338,13 +5364,15 @@ async function createHubChannel() {
   btn.innerHTML = '<span class="spinner"></span> Creating…';
 
   try {
-    const orgToken = _genHubCode() + _genHubCode();
+    const orgToken   = _genHubCode() + _genHubCode();
+    const inviteCode = _genHubCode() + _genHubCode();
     const ref = await addDoc(collection(db, 'hub_channels'), {
       name,
       orgName,
-      ownerId:   currentUser.uid,
+      ownerId:    currentUser.uid,
       orgToken,
-      createdAt: serverTimestamp()
+      inviteCode,
+      createdAt:  serverTimestamp()
     });
     _hubSelectedChannelId = ref.id;
     qs('#hubChName').value    = '';
@@ -5456,11 +5484,11 @@ async function loadHubFlyers() {
   try {
     const snap = await getDocs(query(
       collection(db, 'hub_scheduled_flyers'),
-      where('channelId', '==', _hubSelectedChannelId),
-      where('sent', '==', false)
+      where('channelId', '==', _hubSelectedChannelId)
     ));
+    const unsent = snap.docs.filter(d => d.data().sent === false);
 
-    if (snap.empty) {
+    if (!unsent.length) {
       list.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8;margin:0;">No scheduled flyers yet.</p>';
       return;
     }
@@ -5470,7 +5498,7 @@ async function loadHubFlyers() {
     title.textContent = 'Pending Flyers';
     list.appendChild(title);
 
-    snap.forEach(d => {
+    unsent.forEach(d => {
       const f   = d.data();
       const dt  = f.scheduledAt?.toDate ? f.scheduledAt.toDate() : new Date(f.scheduledAt);
       const row = document.createElement('div');
@@ -5539,6 +5567,20 @@ async function scheduleHubFlyer() {
   } finally {
     btn.disabled = false;
     btn.textContent = '📅 Schedule Flyer';
+  }
+}
+
+async function resetInviteCode() {
+  if (!_hubSelectedChannelId) return;
+  if (!confirm('Generate a new invite link? The old link will stop working.')) return;
+  try {
+    const newCode = _genHubCode() + _genHubCode();
+    await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), { inviteCode: newCode });
+    showToast('New invite link generated!');
+    _loadHubChannelDetails();
+  } catch (err) {
+    console.error('resetInviteCode error:', err);
+    showToast('Failed to reset link.', 'error');
   }
 }
 

@@ -86,6 +86,24 @@
 <body>
 <div id="wtApp">
 
+  <!-- Join (invite link) screen -->
+  <div id="chJoin" class="wt-screen hidden">
+    <div class="wt-logo">EP HUB Channel</div>
+    <div style="max-width:360px;width:100%;padding:0 24px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:0;">
+      <h2 id="chJoinChannelName" style="text-align:center;margin:0 0 6px;font-size:1.25rem;color:#e2e8f0;"></h2>
+      <p style="text-align:center;color:#94a3b8;font-size:0.88rem;margin:0 0 24px;">Enter your info to join this channel</p>
+      <input id="chJoinName" type="text" placeholder="Your Name *"
+             style="width:100%;box-sizing:border-box;padding:13px 16px;border:1px solid #334155;border-radius:12px;font-size:1rem;background:#1e293b;color:#fff;margin-bottom:12px;outline:none;">
+      <input id="chJoinRole" type="text" placeholder="Your Role (e.g. Team Leader)"
+             style="width:100%;box-sizing:border-box;padding:13px 16px;border:1px solid #334155;border-radius:12px;font-size:1rem;background:#1e293b;color:#fff;margin-bottom:18px;outline:none;">
+      <button id="chJoinBtn"
+              style="width:100%;padding:14px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;letter-spacing:.3px;">
+        Join Channel
+      </button>
+      <p id="chJoinStatus" style="text-align:center;margin-top:12px;font-size:0.85rem;color:#f87171;min-height:20px;"></p>
+    </div>
+  </div>
+
   <!-- Loading -->
   <div id="chLoading" class="wt-screen">
     <div class="wt-logo">EP HUB Channel</div>
@@ -167,6 +185,6 @@
   </div>
 </div>
 
-<script type="module" src="/js/channel.js?v=5"></script>
+<script type="module" src="/js/channel.js?v=6"></script>
 </body>
 </html>

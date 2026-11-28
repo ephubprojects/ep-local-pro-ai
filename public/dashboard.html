@@ -1186,6 +1186,20 @@
         </div>
       </div>
 
+      <!-- Group Invite Link (WhatsApp-style) -->
+      <div class="section-card hidden" id="hubInviteLinkCard">
+        <div class="section-card-header">
+          <h2>👥 Group Invite Link</h2>
+        </div>
+        <p class="form-hint" style="margin:0 0 12px;">Share this link so anyone can join the channel — like a WhatsApp group link. They enter their name and get their own channel URL instantly.</p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="hubInviteLinkText" style="font-size:0.72rem;color:var(--indigo);font-family:monospace;word-break:break-all;flex:1;min-width:0;"></span>
+          <button class="btn-action" id="hubCopyInviteLinkBtn" style="white-space:nowrap;flex-shrink:0;">Copy</button>
+          <button class="btn-action" id="hubResetInviteBtn" style="white-space:nowrap;flex-shrink:0;color:#ef4444;border-color:#fca5a5;" title="Generate a new link (old one stops working)">Reset Link</button>
+          <button class="btn-primary" id="hubGenerateInviteBtn" style="display:none;">Generate Invite Link</button>
+        </div>
+      </div>
+
       <!-- Add user -->
       <div class="section-card hidden" id="hubAddUserCard">
         <div class="section-card-header">
