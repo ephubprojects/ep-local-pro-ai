@@ -186,7 +186,7 @@ service cloud.firestore {
 
     // ── EP HUB Scheduled Flyers ──────────────────────────────────────────────
     match /hub_scheduled_flyers/{flyerId} {
-      allow read: if isAdmin() || (isAuth() && resource.data.ownerId == request.auth.uid);
+      allow read: if true;  // scheduler (unauthenticated cron) must query this collection
       allow create: if isAuth() && request.resource.data.ownerId == request.auth.uid;
       allow delete: if isAdmin() || (isAuth() && resource.data.ownerId == request.auth.uid);
       // Scheduler (unauthenticated) marks sent=true + sentAt only
