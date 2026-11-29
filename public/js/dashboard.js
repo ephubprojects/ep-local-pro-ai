@@ -5482,35 +5482,96 @@ async function loadHubFlyers() {
       collection(db, 'hub_scheduled_flyers'),
       where('ownerId', '==', currentUser.uid)
     ));
-    const unsent = snap.docs.filter(d =>
-      d.data().channelId === _hubSelectedChannelId && d.data().sent === false
-    );
+    const all     = snap.docs.filter(d => d.data().channelId === _hubSelectedChannelId);
+    const pending = all.filter(d => !d.data().sent);
+    const posted  = all.filter(d =>  d.data().sent);
 
-    if (!unsent.length) {
+    if (!all.length) {
       list.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8;margin:0;">No scheduled flyers yet.</p>';
       return;
     }
 
-    const title = document.createElement('p');
-    title.style.cssText = 'font-weight:600;font-size:0.85rem;margin:0 0 10px;color:#374151;';
-    title.textContent = 'Pending Flyers';
-    list.appendChild(title);
+    const pad = n => String(n).padStart(2, '0');
 
-    unsent.forEach(d => {
-      const f   = d.data();
-      const dt  = f.scheduledAt?.toDate ? f.scheduledAt.toDate() : new Date(f.scheduledAt);
+    function makeRow(d, isSent) {
+      const f  = d.data();
+      const dt = f.scheduledAt?.toDate ? f.scheduledAt.toDate() : new Date(f.scheduledAt);
+
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'margin-bottom:10px;';
+
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;background:#fafafa;';
+      row.style.cssText = `display:flex;gap:10px;align-items:center;padding:8px;border:1px solid ${isSent ? '#e2e8f0' : '#bfdbfe'};border-radius:8px;background:${isSent ? '#fafafa' : '#eff6ff'};`;
       row.innerHTML = `
-        <img src="${f.imageUrl}" alt="Flyer" style="width:52px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+        <img src="${f.imageUrl}" alt="Flyer" style="width:52px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0;${isSent ? 'opacity:.65;' : ''}">
         <div style="flex:1;min-width:0;">
           <div style="font-weight:600;font-size:0.85rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${f.caption || 'No label'}</div>
-          <div style="font-size:0.78rem;color:#64748b;">📅 ${dt.toLocaleString()}</div>
+          <div style="font-size:0.78rem;color:#64748b;">${isSent ? '✅ Posted' : '📅'} ${dt.toLocaleString()}</div>
         </div>
-        <button class="btn-action danger" style="color:#ef4444;border-color:#fca5a5;flex-shrink:0;font-size:0.78rem;padding:4px 10px;" data-id="${d.id}">Remove</button>`;
-      row.querySelector('button').onclick = () => deleteHubFlyer(d.id);
-      list.appendChild(row);
-    });
+        <button class="btn-action" style="font-size:0.78rem;padding:4px 10px;flex-shrink:0;background:transparent;border:1px solid #94a3b8;color:#475569;">${isSent ? '🔄 Reschedule' : '✏️ Edit'}</button>
+        <button class="btn-action danger" style="color:#ef4444;border-color:#fca5a5;flex-shrink:0;font-size:0.78rem;padding:4px 10px;">${isSent ? 'Delete' : 'Remove'}</button>`;
+
+      const dtLocal = `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+
+      const editPanel = document.createElement('div');
+      editPanel.style.cssText = 'display:none;padding:12px;border:1px solid #bfdbfe;border-top:none;border-radius:0 0 8px 8px;background:#eff6ff;';
+      editPanel.innerHTML = `
+        <div style="font-size:0.8rem;font-weight:600;color:#1e40af;margin-bottom:10px;">${isSent ? '🔄 Reschedule Flyer' : '✏️ Edit Flyer'}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:160px;">
+            <label style="font-size:0.75rem;color:#64748b;display:block;margin-bottom:4px;">New Date & Time</label>
+            <input type="datetime-local" class="flyer-new-time" value="${dtLocal}"
+              style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;box-sizing:border-box;">
+          </div>
+          <div style="flex:1;min-width:160px;">
+            <label style="font-size:0.75rem;color:#64748b;display:block;margin-bottom:4px;">
+              New Image <span style="color:#94a3b8;font-weight:400;">(optional — keeps current if empty)</span>
+            </label>
+            <input type="file" accept="image/*" class="flyer-new-img" style="font-size:0.78rem;width:100%;">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button data-save style="background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:5px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Save</button>
+          <button data-cancel style="background:transparent;border:1px solid #cbd5e1;border-radius:6px;color:#64748b;padding:5px 12px;font-size:0.8rem;cursor:pointer;">Cancel</button>
+        </div>`;
+
+      wrap.appendChild(row);
+      wrap.appendChild(editPanel);
+
+      const [editBtn, removeBtn] = row.querySelectorAll('button');
+
+      editBtn.onclick = () => {
+        const open = editPanel.style.display !== 'none';
+        editPanel.style.display = open ? 'none' : 'block';
+        row.style.borderRadius  = open ? '8px' : '8px 8px 0 0';
+      };
+      removeBtn.onclick = () => deleteHubFlyer(d.id);
+
+      editPanel.querySelector('[data-save]').onclick   = () => rescheduleHubFlyer(d.id, editPanel);
+      editPanel.querySelector('[data-cancel]').onclick = () => {
+        editPanel.style.display = 'none';
+        row.style.borderRadius  = '8px';
+      };
+
+      return wrap;
+    }
+
+    if (pending.length) {
+      const h = document.createElement('p');
+      h.style.cssText = 'font-weight:600;font-size:0.85rem;margin:0 0 8px;color:#374151;';
+      h.textContent = 'Pending Flyers';
+      list.appendChild(h);
+      pending.forEach(d => list.appendChild(makeRow(d, false)));
+    }
+
+    if (posted.length) {
+      const h = document.createElement('p');
+      h.style.cssText = 'font-weight:600;font-size:0.85rem;margin:14px 0 8px;color:#64748b;';
+      h.textContent = 'Posted Flyers';
+      list.appendChild(h);
+      posted.forEach(d => list.appendChild(makeRow(d, true)));
+    }
+
   } catch (err) {
     console.error('loadHubFlyers error:', err);
   }
@@ -5583,7 +5644,7 @@ async function resetInviteCode() {
 }
 
 async function deleteHubFlyer(flyerId) {
-  if (!confirm('Remove this scheduled flyer?')) return;
+  if (!confirm('Remove this flyer?')) return;
   try {
     await deleteDoc(doc(db, 'hub_scheduled_flyers', flyerId));
     showToast('Flyer removed.');
@@ -5591,5 +5652,39 @@ async function deleteHubFlyer(flyerId) {
   } catch (err) {
     console.error('deleteHubFlyer error:', err);
     showToast('Failed to remove flyer.', 'error');
+  }
+}
+
+async function rescheduleHubFlyer(flyerId, panel) {
+  const timeVal = panel.querySelector('.flyer-new-time')?.value;
+  const file    = panel.querySelector('.flyer-new-img')?.files?.[0];
+
+  if (!timeVal) { showToast('Please choose a new date and time.', 'error'); return; }
+  const scheduledAt = new Date(timeVal);
+  if (scheduledAt <= new Date()) { showToast('Scheduled time must be in the future.', 'error'); return; }
+
+  const saveBtn = panel.querySelector('[data-save]');
+  saveBtn.disabled    = true;
+  saveBtn.textContent = 'Saving…';
+
+  try {
+    const updates = { scheduledAt, sent: false };
+
+    if (file) {
+      const ext      = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const iRef     = storageRef(storage, `hub_images/${_hubSelectedChannelId}/flyer_${Date.now()}.${ext}`);
+      const uploaded = await uploadBytes(iRef, file, { contentType: file.type || 'image/jpeg' });
+      updates.imageUrl    = await getDownloadURL(uploaded.ref);
+      updates.storagePath = uploaded.ref.fullPath;
+    }
+
+    await updateDoc(doc(db, 'hub_scheduled_flyers', flyerId), updates);
+    showToast(`Flyer rescheduled for ${scheduledAt.toLocaleString()}!`);
+    loadHubFlyers();
+  } catch (err) {
+    console.error('rescheduleHubFlyer error:', err);
+    showToast('Failed to reschedule flyer.', 'error');
+    saveBtn.disabled    = false;
+    saveBtn.textContent = 'Save';
   }
 }
