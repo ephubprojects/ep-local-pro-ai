@@ -1204,6 +1204,7 @@ function initRegPanel() {
   const urlText    = document.getElementById('chRegUrlText');
   const copyBtn    = document.getElementById('chRegCopyBtn');
   const waBtn      = document.getElementById('chRegWaBtn');
+  const smsBtn     = document.getElementById('chRegSmsBtn');
   if (!overlay || !toggle) return;
 
   function openPanel() {
@@ -1248,6 +1249,11 @@ function initRegPanel() {
     if (waBtn) {
       waBtn.href = url
         ? `https://wa.me/?text=${encodeURIComponent(url)}`
+        : '#';
+    }
+    if (smsBtn) {
+      smsBtn.href = url
+        ? `sms:?&body=${encodeURIComponent(url)}`
         : '#';
     }
   }
