@@ -7,7 +7,7 @@
 
 import { db, storage } from '/js/firebase.js';
 import {
-  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, onSnapshot,
+  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
   query, where, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
@@ -250,8 +250,13 @@ function subscribeMessages() {
 
   onSnapshot(q, snap => {
     snap.docChanges().forEach(change => {
-      if (change.type !== 'added') return;
       const msgId = change.doc.id;
+      if (change.type === 'removed') {
+        document.getElementById(`ch-msg-${msgId}`)?.remove();
+        playedSet.delete(msgId);
+        return;
+      }
+      if (change.type !== 'added') return;
       const data  = change.doc.data();
 
       if (playedSet.has(msgId)) return;
@@ -270,7 +275,7 @@ function subscribeMessages() {
         if (!toList.includes(identity?.from)) return;
       }
 
-      if (msgType) appendFeedMsg(fromLabel, msgType, data, isMine);
+      if (msgType) appendFeedMsg(fromLabel, msgType, data, isMine, msgId);
 
       if (isMine) return; // own messages: feed only, no audio/notify
 
@@ -300,12 +305,13 @@ function subscribeMessages() {
   });
 }
 
-function appendFeedMsg(fromLabel, type, data, isMine) {
+function appendFeedMsg(fromLabel, type, data, isMine, msgId) {
   const $feed = document.getElementById('chFeed');
   if (!$feed) return;
 
   const div = document.createElement('div');
   div.className = 'ch-bubble ' + (isMine ? 'mine' : 'theirs');
+  if (msgId) div.id = `ch-msg-${msgId}`;
 
   if (!isMine) {
     const nameEl = document.createElement('div');
@@ -340,6 +346,23 @@ function appendFeedMsg(fromLabel, type, data, isMine) {
     div.appendChild(a);
   } else {
     return; // unknown type — skip
+  }
+
+  if ((isMine || identity?.from === 'org') && msgId) {
+    const delBtn = document.createElement('button');
+    delBtn.className = 'ch-delete-btn';
+    delBtn.title = 'Delete message';
+    delBtn.textContent = '×';
+    delBtn.addEventListener('click', async e => {
+      e.stopPropagation();
+      try {
+        await deleteDoc(doc(db, 'hub_messages', msgId));
+        div.remove();
+      } catch (err) {
+        console.error('deleteMsg error:', err);
+      }
+    });
+    div.appendChild(delBtn);
   }
 
   $feed.appendChild(div);

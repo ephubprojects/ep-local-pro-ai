@@ -174,8 +174,7 @@ service cloud.firestore {
 
     // ── EP HUB Channel voice messages ────────────────────────────────────
     match /hub_messages/{msgId} {
-      allow read, create, update: if true;  // channel page is unauthenticated
-      allow delete: if isAdmin();
+      allow read, create, update, delete: if true;  // channel page is unauthenticated
     }
 
     // ── EP HUB Channel push subscriptions ────────────────────────────────

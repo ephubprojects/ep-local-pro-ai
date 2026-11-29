@@ -27,6 +27,7 @@
       font-size: 13px;
       line-height: 1.4;
       word-break: break-word;
+      position: relative;
     }
     .ch-bubble.mine   { align-self: flex-end;  background: #2563eb; color: #fff; }
     .ch-bubble.theirs { align-self: flex-start; background: #374151; color: #e5e7eb; }
@@ -34,6 +35,28 @@
     .ch-img           { max-width: 100%; border-radius: 8px; display: block; cursor: pointer; }
     .ch-link          { color: #93c5fd; text-decoration: underline; word-break: break-all; }
     .ch-bubble.mine .ch-link { color: #bfdbfe; }
+    .ch-delete-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(220,38,38,0.85);
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      padding: 0;
+      line-height: 1;
+      touch-action: manipulation;
+    }
+    .ch-delete-btn:hover, .ch-delete-btn:active { background: #dc2626; }
     .ch-attach-bar {
       display: flex;
       gap: 8px;
@@ -244,6 +267,6 @@
   </div>
 </div>
 
-<script type="module" src="/js/channel.js?v=6"></script>
+<script type="module" src="/js/channel.js?v=7"></script>
 </body>
 </html>
