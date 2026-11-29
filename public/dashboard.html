@@ -1253,7 +1253,7 @@
         <div class="section-card-header">
           <h2>🕐 Next Meeting Countdown</h2>
         </div>
-        <p class="form-hint" style="margin:0 0 14px;">Members see a live countdown in their channel. It disappears automatically when the meeting starts.</p>
+        <p class="form-hint" style="margin:0 0 14px;">Members see a live countdown in their channel. When time is up, a glowing "Haz Clic Aquí" button appears with your meeting link.</p>
         <div class="form-row">
           <div class="form-group">
             <label for="hubMeetingTitle">Meeting Title</label>
@@ -1263,6 +1263,10 @@
             <label for="hubMeetingTime">Meeting Date &amp; Time</label>
             <input type="datetime-local" id="hubMeetingTime" style="padding:8px 12px;border:1px solid var(--border,#e2e8f0);border-radius:8px;font-size:0.9rem;width:100%;box-sizing:border-box;" />
           </div>
+        </div>
+        <div class="form-group">
+          <label for="hubMeetingUrl">Meeting URL (optional — Zoom, Google Meet, etc.)</label>
+          <input type="url" id="hubMeetingUrl" placeholder="https://zoom.us/j/... or https://meet.google.com/..." />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn-primary" id="hubMeetingSaveBtn">🕐 Set Meeting</button>

@@ -755,7 +755,7 @@ async function loadContacts() {
     // Load organizer status + meeting countdown
     const cd = (await getDoc(doc(db, 'hub_channels', channelId))).data() || {};
     orgStatus = cd.orgStatus || 'available';
-    _startMeetingCountdown(cd.nextMeetingAt?.toDate?.() ?? null, cd.nextMeetingTitle || '');
+    _startMeetingCountdown(cd.nextMeetingAt?.toDate?.() ?? null, cd.nextMeetingTitle || '', cd.nextMeetingUrl || '');
     // Load my own status if I'm a member
     if (identity?.memberId) {
       const myDoc = (await getDoc(doc(db, 'hub_members', identity.memberId))).data() || {};
@@ -869,14 +869,32 @@ async function setMyStatus(status) {
   } catch (e) { console.warn('setMyStatus error:', e); }
 }
 
-function _startMeetingCountdown(meetingAt, title) {
+function _startMeetingCountdown(meetingAt, title, meetingUrl) {
   clearInterval(_meetingTimer);
-  const banner   = document.getElementById('chMeetingBanner');
-  const countEl  = document.getElementById('chMeetingCountdown');
-  const titleEl  = document.getElementById('chMeetingTitle');
+  const banner    = document.getElementById('chMeetingBanner');
+  const labelEl   = document.getElementById('chMeetingLabel');
+  const countEl   = document.getElementById('chMeetingCountdown');
+  const titleEl   = document.getElementById('chMeetingTitle');
+  const joinState = document.getElementById('chJoinState');
+  const joinBtn   = document.getElementById('chJoinBtn');
+  const joinName  = document.getElementById('chJoinMeetingName');
   if (!banner) return;
 
-  if (!meetingAt || meetingAt <= new Date()) {
+  // Reset to countdown state
+  joinState?.classList.add('hidden');
+  if (labelEl)  labelEl.style.display  = '';
+  if (countEl)  countEl.style.display  = '';
+  if (titleEl)  titleEl.style.display  = '';
+  banner.classList.remove('ch-meeting-join', 'urgent');
+
+  // If no future meeting, check if we should show join button (meeting started < 2h ago)
+  if (!meetingAt) { banner.classList.add('hidden'); return; }
+  const elapsed = Date.now() - meetingAt.getTime();
+  if (elapsed > 0 && elapsed < 7_200_000 && meetingUrl) {
+    _showJoinState(banner, labelEl, countEl, titleEl, joinState, joinBtn, joinName, title, meetingUrl);
+    return;
+  }
+  if (elapsed >= 7_200_000 || (elapsed > 0 && !meetingUrl)) {
     banner.classList.add('hidden');
     return;
   }
@@ -887,7 +905,12 @@ function _startMeetingCountdown(meetingAt, title) {
     const diff = meetingAt - new Date();
     if (diff <= 0) {
       clearInterval(_meetingTimer);
-      banner.classList.add('hidden');
+      if (meetingUrl) {
+        _showJoinState(banner, labelEl, countEl, titleEl, joinState, joinBtn, joinName, title, meetingUrl);
+        setTimeout(() => banner.classList.add('hidden'), 7_200_000);
+      } else {
+        banner.classList.add('hidden');
+      }
       return;
     }
     banner.classList.remove('hidden');
@@ -906,6 +929,17 @@ function _startMeetingCountdown(meetingAt, title) {
 
   tick();
   _meetingTimer = setInterval(tick, 1000);
+}
+
+function _showJoinState(banner, labelEl, countEl, titleEl, joinState, joinBtn, joinName, title, url) {
+  if (labelEl) labelEl.style.display = 'none';
+  if (countEl) countEl.style.display = 'none';
+  if (titleEl) titleEl.style.display = 'none';
+  if (joinName) joinName.textContent = title;
+  if (joinBtn) joinBtn.href = url.startsWith('http') ? url : 'https://' + url;
+  banner.classList.remove('hidden', 'urgent');
+  banner.classList.add('ch-meeting-join');
+  joinState?.classList.remove('hidden');
 }
 
 function initStatusBtn() {

@@ -5282,15 +5282,18 @@ async function _loadHubChannelDetails() {
       meetingCard.classList.remove('hidden');
       const mt     = data.nextMeetingAt?.toDate?.();
       const mTitle = data.nextMeetingTitle || '';
+      const mUrl = data.nextMeetingUrl || '';
       if (mt && mt > new Date()) {
-        qs('#hubMeetingCurrent').textContent = `Current: "${mTitle}" on ${mt.toLocaleString()}`;
+        qs('#hubMeetingCurrent').textContent = `Current: "${mTitle}" on ${mt.toLocaleString()}${mUrl ? ' · 🔗 URL set' : ''}`;
         const iso = new Date(mt.getTime() - mt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
         qs('#hubMeetingTime').value  = iso;
         qs('#hubMeetingTitle').value = mTitle;
+        qs('#hubMeetingUrl').value   = mUrl;
       } else {
         qs('#hubMeetingCurrent').textContent = 'No upcoming meeting set.';
         qs('#hubMeetingTime').value  = '';
         qs('#hubMeetingTitle').value = '';
+        qs('#hubMeetingUrl').value   = '';
       }
       qs('#hubMeetingSaveBtn').onclick  = saveHubNextMeeting;
       qs('#hubMeetingClearBtn').onclick = clearHubNextMeeting;
@@ -5719,6 +5722,7 @@ async function rescheduleHubFlyer(flyerId, panel) {
 async function saveHubNextMeeting() {
   const title   = (qs('#hubMeetingTitle')?.value || '').trim();
   const timeVal = qs('#hubMeetingTime')?.value;
+  const url     = (qs('#hubMeetingUrl')?.value  || '').trim();
   if (!title)   { showToast('Meeting title is required.', 'error'); return; }
   if (!timeVal) { showToast('Please pick a date and time.', 'error'); return; }
   const meetingAt = new Date(timeVal);
@@ -5730,10 +5734,11 @@ async function saveHubNextMeeting() {
   try {
     await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), {
       nextMeetingTitle: title,
-      nextMeetingAt:    meetingAt
+      nextMeetingAt:    meetingAt,
+      nextMeetingUrl:   url || null
     });
     showToast('Meeting set! Members will see the countdown.');
-    qs('#hubMeetingCurrent').textContent = `Current: "${title}" on ${meetingAt.toLocaleString()}`;
+    qs('#hubMeetingCurrent').textContent = `Current: "${title}" on ${meetingAt.toLocaleString()}${url ? ' · 🔗 URL set' : ''}`;
   } catch (err) {
     console.error('saveHubNextMeeting error:', err);
     showToast('Failed to save meeting.', 'error');
@@ -5748,10 +5753,12 @@ async function clearHubNextMeeting() {
   try {
     await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), {
       nextMeetingTitle: null,
-      nextMeetingAt:    null
+      nextMeetingAt:    null,
+      nextMeetingUrl:   null
     });
     qs('#hubMeetingTitle').value = '';
     qs('#hubMeetingTime').value  = '';
+    qs('#hubMeetingUrl').value   = '';
     qs('#hubMeetingCurrent').textContent = 'No upcoming meeting set.';
     showToast('Meeting countdown cleared.');
   } catch (err) {
