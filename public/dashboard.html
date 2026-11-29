@@ -1248,6 +1248,29 @@
         <p class="form-hint" style="margin-top:10px;">Share each user's Channel Link with them. Toggle Access off to remove them instantly.</p>
       </div>
 
+      <!-- Next Meeting Countdown -->
+      <div class="section-card hidden" id="hubMeetingCard">
+        <div class="section-card-header">
+          <h2>🕐 Next Meeting Countdown</h2>
+        </div>
+        <p class="form-hint" style="margin:0 0 14px;">Members see a live countdown in their channel. It disappears automatically when the meeting starts.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="hubMeetingTitle">Meeting Title</label>
+            <input type="text" id="hubMeetingTitle" placeholder="e.g. Weekly Team Sync, Training Session" />
+          </div>
+          <div class="form-group" style="max-width:280px;">
+            <label for="hubMeetingTime">Meeting Date &amp; Time</label>
+            <input type="datetime-local" id="hubMeetingTime" style="padding:8px 12px;border:1px solid var(--border,#e2e8f0);border-radius:8px;font-size:0.9rem;width:100%;box-sizing:border-box;" />
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn-primary" id="hubMeetingSaveBtn">🕐 Set Meeting</button>
+          <button class="btn-action" id="hubMeetingClearBtn" style="color:#ef4444;border-color:#fca5a5;">Clear</button>
+        </div>
+        <div id="hubMeetingCurrent" style="margin-top:12px;font-size:0.85rem;color:#64748b;min-height:18px;"></div>
+      </div>
+
       <!-- Scheduled Flyers -->
       <div class="section-card hidden" id="hubFlyerCard">
         <div class="section-card-header">

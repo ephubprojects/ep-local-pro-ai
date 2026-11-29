@@ -5196,6 +5196,7 @@ async function loadHubChannels() {
       usersCard.classList.add('hidden');
       qs('#hubFlyerCard')?.classList.add('hidden');
       qs('#hubInviteLinkCard')?.classList.add('hidden');
+      qs('#hubMeetingCard')?.classList.add('hidden');
       _hubSelectedChannelId = null;
       return;
     }
@@ -5274,6 +5275,27 @@ async function _loadHubChannelDetails() {
 
     qs('#hubFlyerCard')?.classList.remove('hidden');
     qs('#hubFlyerSaveBtn').onclick = scheduleHubFlyer;
+
+    // ── Next Meeting card ──
+    const meetingCard = qs('#hubMeetingCard');
+    if (meetingCard) {
+      meetingCard.classList.remove('hidden');
+      const mt     = data.nextMeetingAt?.toDate?.();
+      const mTitle = data.nextMeetingTitle || '';
+      if (mt && mt > new Date()) {
+        qs('#hubMeetingCurrent').textContent = `Current: "${mTitle}" on ${mt.toLocaleString()}`;
+        const iso = new Date(mt.getTime() - mt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        qs('#hubMeetingTime').value  = iso;
+        qs('#hubMeetingTitle').value = mTitle;
+      } else {
+        qs('#hubMeetingCurrent').textContent = 'No upcoming meeting set.';
+        qs('#hubMeetingTime').value  = '';
+        qs('#hubMeetingTitle').value = '';
+      }
+      qs('#hubMeetingSaveBtn').onclick  = saveHubNextMeeting;
+      qs('#hubMeetingClearBtn').onclick = clearHubNextMeeting;
+    }
+
     _loadHubUsers();
     loadHubFlyers();
   } catch (err) {
@@ -5689,5 +5711,51 @@ async function rescheduleHubFlyer(flyerId, panel) {
     showToast('Failed to reschedule flyer.', 'error');
     saveBtn.disabled    = false;
     saveBtn.textContent = 'Save';
+  }
+}
+
+// ── Next Meeting Countdown ────────────────────────────────────
+
+async function saveHubNextMeeting() {
+  const title   = (qs('#hubMeetingTitle')?.value || '').trim();
+  const timeVal = qs('#hubMeetingTime')?.value;
+  if (!title)   { showToast('Meeting title is required.', 'error'); return; }
+  if (!timeVal) { showToast('Please pick a date and time.', 'error'); return; }
+  const meetingAt = new Date(timeVal);
+  if (meetingAt <= new Date()) { showToast('Meeting time must be in the future.', 'error'); return; }
+  if (!_hubSelectedChannelId) return;
+
+  const btn = qs('#hubMeetingSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), {
+      nextMeetingTitle: title,
+      nextMeetingAt:    meetingAt
+    });
+    showToast('Meeting set! Members will see the countdown.');
+    qs('#hubMeetingCurrent').textContent = `Current: "${title}" on ${meetingAt.toLocaleString()}`;
+  } catch (err) {
+    console.error('saveHubNextMeeting error:', err);
+    showToast('Failed to save meeting.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '🕐 Set Meeting';
+  }
+}
+
+async function clearHubNextMeeting() {
+  if (!_hubSelectedChannelId) return;
+  if (!confirm('Remove the next meeting countdown?')) return;
+  try {
+    await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), {
+      nextMeetingTitle: null,
+      nextMeetingAt:    null
+    });
+    qs('#hubMeetingTitle').value = '';
+    qs('#hubMeetingTime').value  = '';
+    qs('#hubMeetingCurrent').textContent = 'No upcoming meeting set.';
+    showToast('Meeting countdown cleared.');
+  } catch (err) {
+    console.error('clearHubNextMeeting error:', err);
+    showToast('Failed to clear meeting.', 'error');
   }
 }

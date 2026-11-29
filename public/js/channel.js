@@ -91,6 +91,7 @@ let orgIsOnline      = false;
 let chMyStatus       = 'available'; // 'available' | 'away' | 'dnd'
 let chContactSearch  = '';
 let orgStatus        = 'available';
+let _meetingTimer    = null;
 
 // ── DOM ──────────────────────────────────────────────────────
 const $loading    = document.getElementById('chLoading');
@@ -751,9 +752,10 @@ async function loadContacts() {
         };
       });
 
-    // Load organizer status
+    // Load organizer status + meeting countdown
     const cd = (await getDoc(doc(db, 'hub_channels', channelId))).data() || {};
     orgStatus = cd.orgStatus || 'available';
+    _startMeetingCountdown(cd.nextMeetingAt?.toDate?.() ?? null, cd.nextMeetingTitle || '');
     // Load my own status if I'm a member
     if (identity?.memberId) {
       const myDoc = (await getDoc(doc(db, 'hub_members', identity.memberId))).data() || {};
@@ -865,6 +867,45 @@ async function setMyStatus(status) {
       await updateDoc(doc(db, 'hub_channels', channelId), { orgStatus: status });
     }
   } catch (e) { console.warn('setMyStatus error:', e); }
+}
+
+function _startMeetingCountdown(meetingAt, title) {
+  clearInterval(_meetingTimer);
+  const banner   = document.getElementById('chMeetingBanner');
+  const countEl  = document.getElementById('chMeetingCountdown');
+  const titleEl  = document.getElementById('chMeetingTitle');
+  if (!banner) return;
+
+  if (!meetingAt || meetingAt <= new Date()) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = title;
+
+  function tick() {
+    const diff = meetingAt - new Date();
+    if (diff <= 0) {
+      clearInterval(_meetingTimer);
+      banner.classList.add('hidden');
+      return;
+    }
+    banner.classList.remove('hidden');
+    const totalSec = Math.floor(diff / 1000);
+    const days  = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins  = Math.floor((totalSec % 3600) / 60);
+    const secs  = totalSec % 60;
+    let str = '';
+    if (days)  str += `${days}d `;
+    if (hours || days) str += `${hours}h `;
+    str += `${String(mins).padStart(2,'0')}m ${String(secs).padStart(2,'0')}s`;
+    if (countEl) countEl.textContent = str;
+    banner.classList.toggle('urgent', diff < 3_600_000);
+  }
+
+  tick();
+  _meetingTimer = setInterval(tick, 1000);
 }
 
 function initStatusBtn() {
