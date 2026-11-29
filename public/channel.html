@@ -374,7 +374,7 @@
       background: linear-gradient(175deg, #0f172a 0%, #0a0f1e 100%);
       border-radius: 24px 24px 0 0;
       border-top: 2px solid rgba(99,102,241,0.5);
-      width: 100%; max-width: 480px; max-height: 92vh;
+      width: 100%; max-width: 640px; max-height: 92vh;
       overflow-y: auto; -webkit-overflow-scrolling: touch;
       padding: 16px 16px 32px; box-sizing: border-box;
       box-shadow: 0 -8px 50px rgba(0,0,0,0.6);
@@ -427,7 +427,11 @@
     .ch-reg-err.hidden { display: none; }
     /* Info state */
     .ch-reg-flyer-img {
-      width: 100%; border-radius: 14px; display: block;
+      /* bleed to panel edges — wider & taller from natural aspect ratio */
+      width: calc(100% + 32px);
+      margin-left: -16px;
+      border-radius: 10px;
+      display: block;
     }
     .ch-reg-flyer-img.hidden { display: none; }
     .ch-reg-section-label {
