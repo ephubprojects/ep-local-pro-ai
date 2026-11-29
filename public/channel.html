@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="EP HUB Channel" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="/css/wt.css?v=19" />
+  <link rel="stylesheet" href="/css/wt.css?v=20" />
   <style>
     .ch-feed {
       flex: 1;
@@ -157,24 +157,89 @@
     .wt-contact-dot.away { background: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.25); }
     .wt-contact-dot.dnd  { background: #ef4444; box-shadow: 0 0 0 2px rgba(239,68,68,0.25); }
     /* ── Meeting countdown banner ── */
+    @keyframes ch-pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4), inset 0 0 40px rgba(59,130,246,0.08); }
+      50%       { box-shadow: 0 0 0 6px rgba(59,130,246,0), inset 0 0 40px rgba(59,130,246,0.18); }
+    }
+    @keyframes ch-pulse-glow-urgent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5), inset 0 0 40px rgba(239,68,68,0.1); }
+      50%       { box-shadow: 0 0 0 8px rgba(239,68,68,0), inset 0 0 40px rgba(239,68,68,0.22); }
+    }
+    @keyframes ch-digit-pop {
+      0%  { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100%{ transform: scale(1); }
+    }
     .ch-meeting-banner {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      padding: 9px 14px;
-      background: rgba(37,99,235,0.18);
-      border-left: 3px solid #3b82f6;
+      gap: 4px;
+      padding: 14px 16px 12px;
+      background: linear-gradient(135deg, rgba(30,41,59,0.95) 0%, rgba(15,23,42,0.98) 100%);
+      border-top: 2px solid #3b82f6;
+      border-bottom: 2px solid rgba(59,130,246,0.3);
       flex-shrink: 0;
-      transition: background 0.3s;
+      animation: ch-pulse-glow 2.4s ease-in-out infinite;
+      transition: border-color 0.4s, background 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ch-meeting-banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(59,130,246,0.06), transparent);
+      animation: shimmer 3s linear infinite;
+    }
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
     }
     .ch-meeting-banner.hidden { display: none; }
-    .ch-meeting-banner.urgent { background: rgba(239,68,68,0.18); border-color: #ef4444; }
-    .ch-meeting-icon { font-size: 20px; flex-shrink: 0; }
-    .ch-meeting-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-    .ch-meeting-label { color: rgba(255,255,255,0.5); font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; }
-    .ch-meeting-countdown { color: #93c5fd; font-size: 15px; font-weight: 700; line-height: 1.2; }
-    .ch-meeting-banner.urgent .ch-meeting-countdown { color: #fca5a5; }
-    .ch-meeting-title { color: rgba(255,255,255,0.8); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ch-meeting-banner.urgent {
+      border-top-color: #ef4444;
+      border-bottom-color: rgba(239,68,68,0.3);
+      animation: ch-pulse-glow-urgent 1.4s ease-in-out infinite;
+    }
+    .ch-meeting-banner.urgent::before {
+      background: linear-gradient(90deg, transparent, rgba(239,68,68,0.08), transparent);
+    }
+    .ch-meeting-label {
+      color: rgba(255,255,255,0.45);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      font-weight: 600;
+      z-index: 1;
+    }
+    .ch-meeting-countdown {
+      color: #fff;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      line-height: 1;
+      text-shadow: 0 0 20px rgba(96,165,250,0.7), 0 2px 8px rgba(0,0,0,0.5);
+      font-variant-numeric: tabular-nums;
+      z-index: 1;
+      transition: color 0.4s;
+    }
+    .ch-meeting-banner.urgent .ch-meeting-countdown {
+      color: #fca5a5;
+      text-shadow: 0 0 20px rgba(239,68,68,0.8), 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .ch-meeting-title {
+      color: rgba(255,255,255,0.65);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 90%;
+      z-index: 1;
+    }
+    .ch-meeting-icon { display: none; }
   </style>
 </head>
 <body>
@@ -243,12 +308,9 @@
 
     <!-- Next Meeting Countdown -->
     <div class="ch-meeting-banner hidden" id="chMeetingBanner">
-      <span class="ch-meeting-icon">📅</span>
-      <div class="ch-meeting-info">
-        <span class="ch-meeting-label">Next meeting will start in</span>
-        <span class="ch-meeting-countdown" id="chMeetingCountdown">—</span>
-        <span class="ch-meeting-title" id="chMeetingTitle"></span>
-      </div>
+      <span class="ch-meeting-label">📅 Next meeting will start in</span>
+      <span class="ch-meeting-countdown" id="chMeetingCountdown">—</span>
+      <span class="ch-meeting-title" id="chMeetingTitle"></span>
     </div>
 
     <!-- Channel / contacts selector -->
