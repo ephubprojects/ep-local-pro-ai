@@ -371,11 +371,11 @@
       background: linear-gradient(175deg, #0f172a 0%, #0a0f1e 100%);
       border-radius: 24px 24px 0 0;
       border-top: 2px solid rgba(99,102,241,0.5);
-      width: 100%; max-height: 88vh;
+      width: 100%; max-height: 92vh;
       overflow-y: auto; -webkit-overflow-scrolling: touch;
-      padding: 20px 20px 36px; box-sizing: border-box;
+      padding: 16px 16px 32px; box-sizing: border-box;
       box-shadow: 0 -8px 50px rgba(0,0,0,0.6);
-      display: flex; flex-direction: column; gap: 14px;
+      display: flex; flex-direction: column; gap: 10px;
       animation: ch-reg-slide-up 0.35s cubic-bezier(0.34,1.4,0.64,1) forwards;
       position: relative;
     }
@@ -423,11 +423,14 @@
     .ch-reg-err { color: #f87171; font-size: 12px; text-align: center; margin: 0; }
     .ch-reg-err.hidden { display: none; }
     /* Info state */
-    .ch-reg-flyer-img { width: 100%; border-radius: 14px; display: block; }
+    .ch-reg-flyer-img {
+      width: 100%; max-height: 160px; object-fit: cover;
+      border-radius: 14px; display: block;
+    }
     .ch-reg-flyer-img.hidden { display: none; }
     .ch-reg-section-label {
       color: rgba(255,255,255,0.5); font-size: 10px; text-transform: uppercase;
-      letter-spacing: 1.5px; font-weight: 700; margin: 4px 0 0;
+      letter-spacing: 1.5px; font-weight: 700; margin: 2px 0 0;
     }
     .ch-reg-username-in {
       width: 100%; box-sizing: border-box;
