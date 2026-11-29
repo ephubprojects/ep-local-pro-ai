@@ -681,13 +681,21 @@
 </div>
 
 <script>
+  /* Register the Service Worker BEFORE the module script so it can intercept
+     and cache Firebase CDN imports the moment they are requested.
+     On iOS PWA standalone mode the gstatic.com ES module imports hang;
+     the SW serves them from cache on the second+ load, eliminating the hang. */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function(){});
+  }
+
   /* Inline timeout — runs even if Firebase ES modules hang on iOS PWA */
   (function() {
     var t = setTimeout(function() {
       var el = document.getElementById('chLoading');
       if (!el || el.classList.contains('hidden')) return;
       var p = el.querySelector('p');
-      if (p) p.innerHTML = 'Connection is slow.<br>'
+      if (p) p.innerHTML = 'Taking longer than usual.<br>'
         + '<button onclick="location.reload()" '
         + 'style="margin-top:14px;padding:11px 28px;background:#2563eb;color:#fff;'
         + 'border:none;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:600;">'
@@ -696,6 +704,6 @@
     window._chLoadTimeout = t;
   })();
 </script>
-<script type="module" src="/js/channel.js?v=12"></script>
+<script type="module" src="/js/channel.js?v=13"></script>
 </body>
 </html>

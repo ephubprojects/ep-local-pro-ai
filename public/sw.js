@@ -1,8 +1,42 @@
 /* EP Local Pro AI — Service Worker
-   Handles background push notifications for EP HUB Channel. */
+   Handles background push notifications for EP HUB Channel.
+   Also caches Firebase CDN modules so iOS PWA standalone mode
+   does not hang on gstatic.com ES module imports. */
+
+// Versioned cache name — bump when changing the Firebase SDK version.
+const FIREBASE_CACHE = 'ch-firebase-10.12.0';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', event => event.waitUntil(clients.claim()));
+self.addEventListener('activate', event => {
+  // Delete stale Firebase caches from old SW versions.
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys
+          .filter(k => k.startsWith('ch-firebase-') && k !== FIREBASE_CACHE)
+          .map(k => caches.delete(k))
+      ))
+      .then(() => clients.claim())
+  );
+});
+
+/* Cache-first for versioned Firebase CDN files.
+   These URLs are immutable (version is in the path), so once cached
+   they can be served forever without re-validation. */
+self.addEventListener('fetch', event => {
+  if (!event.request.url.includes('gstatic.com/firebasejs/')) return;
+  event.respondWith(
+    caches.open(FIREBASE_CACHE).then(cache =>
+      cache.match(event.request).then(cached => {
+        if (cached) return cached;
+        return fetch(event.request).then(resp => {
+          if (resp.ok) cache.put(event.request, resp.clone());
+          return resp;
+        });
+      })
+    )
+  );
+});
 
 self.addEventListener('push', event => {
   if (!event.data) return;
