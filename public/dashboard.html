@@ -1305,6 +1305,46 @@
         <div id="hubRegCurrentUrl" style="margin-top:10px;font-size:0.8rem;color:#64748b;font-family:monospace;word-break:break-all;"></div>
       </div>
 
+      <!-- Meeting Replay -->
+      <div class="section-card hidden" id="hubReplayCard">
+        <div class="section-card-header">
+          <h2>🎬 Meeting Replay</h2>
+        </div>
+        <p class="form-hint" style="margin:0 0 14px;">Members access replays after entering the 6-digit code. Provide a file upload (video/MP3) or a YouTube/external URL for each language.</p>
+
+        <!-- Spanish -->
+        <div style="border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+          <p style="font-weight:700;margin:0;font-size:0.95rem;">🇪🇸 Español</p>
+          <div class="form-group" style="margin:0;">
+            <label for="hubReplayEsFile">Upload Video / MP3 (from computer)</label>
+            <input type="file" id="hubReplayEsFile" accept="video/*,audio/*,.mp3,.mp4,.mov,.avi,.webm,.m4a"
+                   style="padding:6px;border:1px dashed var(--border,#e2e8f0);border-radius:8px;width:100%;box-sizing:border-box;cursor:pointer;background:#fafafa;" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="hubReplayEsUrl">OR YouTube / External URL</label>
+            <input type="url" id="hubReplayEsUrl" placeholder="https://youtube.com/watch?v=…" />
+          </div>
+          <div id="hubReplayEsCurrent" style="font-size:0.78rem;color:#64748b;word-break:break-all;"></div>
+        </div>
+
+        <!-- English -->
+        <div style="border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+          <p style="font-weight:700;margin:0;font-size:0.95rem;">🇺🇸 English</p>
+          <div class="form-group" style="margin:0;">
+            <label for="hubReplayEnFile">Upload Video / MP3 (from computer)</label>
+            <input type="file" id="hubReplayEnFile" accept="video/*,audio/*,.mp3,.mp4,.mov,.avi,.webm,.m4a"
+                   style="padding:6px;border:1px dashed var(--border,#e2e8f0);border-radius:8px;width:100%;box-sizing:border-box;cursor:pointer;background:#fafafa;" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="hubReplayEnUrl">OR YouTube / External URL</label>
+            <input type="url" id="hubReplayEnUrl" placeholder="https://youtube.com/watch?v=…" />
+          </div>
+          <div id="hubReplayEnCurrent" style="font-size:0.78rem;color:#64748b;word-break:break-all;"></div>
+        </div>
+
+        <button class="btn-primary" id="hubReplaySaveBtn">💾 Save Replay Links</button>
+      </div>
+
       <!-- Scheduled Flyers -->
       <div class="section-card hidden" id="hubFlyerCard">
         <div class="section-card-header">

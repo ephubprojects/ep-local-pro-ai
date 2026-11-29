@@ -467,6 +467,12 @@
     .ch-reg-wa   { background: #25d366; color: #fff; }
     .ch-reg-sms  { background: #0ea5e9; color: #fff; }
     .ch-reg-action-btn:active { transform: scale(0.96); }
+    /* Replay section */
+    .ch-reg-replay-section { display: flex; flex-direction: column; gap: 8px; }
+    .ch-reg-replay-section.hidden { display: none; }
+    .ch-reg-replay-btns { display: flex; gap: 8px; }
+    .ch-reg-replay-es { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: #fff; }
+    .ch-reg-replay-en { background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%); color: #fff; }
   </style>
 </head>
 <body>
@@ -654,6 +660,18 @@
                  href="#" rel="noopener noreferrer">💬 SMS</a>
             </div>
           </div>
+
+          <!-- Replay Videos -->
+          <div class="ch-reg-replay-section hidden" id="chRegReplaySection">
+            <p class="ch-reg-section-label">🎬 Replay de la reunión</p>
+            <div class="ch-reg-replay-btns">
+              <a class="ch-reg-action-btn ch-reg-replay-es" id="chReplayEsBtn"
+                 href="#" target="_blank" rel="noopener noreferrer">🇪🇸 Ver en Español</a>
+              <a class="ch-reg-action-btn ch-reg-replay-en" id="chReplayEnBtn"
+                 href="#" target="_blank" rel="noopener noreferrer">🇺🇸 Watch in English</a>
+            </div>
+          </div>
+
         </div>
 
       </div>

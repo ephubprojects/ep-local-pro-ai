@@ -5198,6 +5198,7 @@ async function loadHubChannels() {
       qs('#hubInviteLinkCard')?.classList.add('hidden');
       qs('#hubMeetingCard')?.classList.add('hidden');
       qs('#hubRegCard')?.classList.add('hidden');
+      qs('#hubReplayCard')?.classList.add('hidden');
       _hubSelectedChannelId = null;
       return;
     }
@@ -5316,6 +5317,17 @@ async function _loadHubChannelDetails() {
       }
       qs('#hubRegSaveBtn').onclick      = saveHubRegSetup;
       qs('#hubRegResetCodeBtn').onclick = resetRegCode;
+    }
+
+    // ── Meeting Replay card ──
+    const replayCard = qs('#hubReplayCard');
+    if (replayCard) {
+      replayCard.classList.remove('hidden');
+      const esCur = qs('#hubReplayEsCurrent');
+      const enCur = qs('#hubReplayEnCurrent');
+      if (esCur && data.replayEsUrl) esCur.textContent = `Current: ${data.replayEsUrl}`;
+      if (enCur && data.replayEnUrl) enCur.textContent = `Current: ${data.replayEnUrl}`;
+      qs('#hubReplaySaveBtn').onclick = saveHubReplay;
     }
 
     _loadHubUsers();
@@ -5833,5 +5845,59 @@ async function saveHubRegSetup() {
     showToast('Failed to save registration setup.', 'error');
   } finally {
     btn.disabled = false; btn.textContent = '💾 Save Registration Setup';
+  }
+}
+
+// ── Meeting Replay ────────────────────────────────────────────
+async function saveHubReplay() {
+  if (!_hubSelectedChannelId) return;
+  const btn = qs('#hubReplaySaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  try {
+    const updates = {};
+
+    // Spanish
+    const esFile = qs('#hubReplayEsFile')?.files?.[0];
+    const esUrl  = (qs('#hubReplayEsUrl')?.value || '').trim();
+    if (esFile) {
+      const ext  = esFile.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, 'bin');
+      const rRef = storageRef(storage, `hub_replays/${_hubSelectedChannelId}/replay_es_${Date.now()}.${ext}`);
+      const snap = await uploadBytes(rRef, esFile, { contentType: esFile.type });
+      updates.replayEsUrl  = await getDownloadURL(snap.ref);
+      updates.replayEsType = 'file';
+    } else if (esUrl) {
+      updates.replayEsUrl  = esUrl;
+      updates.replayEsType = 'url';
+    }
+
+    // English
+    const enFile = qs('#hubReplayEnFile')?.files?.[0];
+    const enUrl  = (qs('#hubReplayEnUrl')?.value || '').trim();
+    if (enFile) {
+      const ext  = enFile.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, 'bin');
+      const rRef = storageRef(storage, `hub_replays/${_hubSelectedChannelId}/replay_en_${Date.now()}.${ext}`);
+      const snap = await uploadBytes(rRef, enFile, { contentType: enFile.type });
+      updates.replayEnUrl  = await getDownloadURL(snap.ref);
+      updates.replayEnType = 'file';
+    } else if (enUrl) {
+      updates.replayEnUrl  = enUrl;
+      updates.replayEnType = 'url';
+    }
+
+    if (!Object.keys(updates).length) {
+      showToast('Add a file or URL for at least one language.', 'error');
+      return;
+    }
+
+    await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), updates);
+    showToast('Replay links saved!');
+    if (updates.replayEsUrl) qs('#hubReplayEsCurrent').textContent = `Current: ${updates.replayEsUrl}`;
+    if (updates.replayEnUrl) qs('#hubReplayEnCurrent').textContent = `Current: ${updates.replayEnUrl}`;
+  } catch (err) {
+    console.error('saveHubReplay error:', err);
+    showToast('Failed to save replay links.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Replay Links';
   }
 }

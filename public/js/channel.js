@@ -99,6 +99,8 @@ let _regBaseUrl   = '';
 let _regFlyerUrl  = '';
 let _regEnabled   = false;
 let _regUnlocked  = false; // session-level: stays true once code is verified
+let _replayEsUrl  = '';
+let _replayEnUrl  = '';
 
 // ── DOM ──────────────────────────────────────────────────────
 const $loading    = document.getElementById('chLoading');
@@ -768,6 +770,8 @@ async function loadContacts() {
     _regBaseUrl  = cd.regBaseUrl      || '';
     _regFlyerUrl = cd.regPromoFlyerUrl || '';
     _regEnabled  = !!(cd.regEnabled && _regCode);
+    _replayEsUrl = cd.replayEsUrl    || '';
+    _replayEnUrl = cd.replayEnUrl    || '';
     document.getElementById('chRegToggle')?.classList.toggle('hidden', !_regEnabled);
     _startMeetingCountdown(cd.nextMeetingAt?.toDate?.() ?? null, cd.nextMeetingTitle || '', cd.nextMeetingUrl || '');
     // Load my own status if I'm a member
@@ -1224,6 +1228,10 @@ function initRegPanel() {
     overlay.classList.add('hidden');
   }
 
+  const replaySection = document.getElementById('chRegReplaySection');
+  const replayEsBtn   = document.getElementById('chReplayEsBtn');
+  const replayEnBtn   = document.getElementById('chReplayEnBtn');
+
   function showInfoState() {
     lockState?.classList.add('hidden');
     infoState?.classList.remove('hidden');
@@ -1234,7 +1242,22 @@ function initRegPanel() {
       flyerImg?.classList.add('hidden');
     }
     _updateUrl();
+    _updateReplay();
     setTimeout(() => usernameIn?.focus(), 150);
+  }
+
+  function _updateReplay() {
+    const hasEs = !!_replayEsUrl;
+    const hasEn = !!_replayEnUrl;
+    if (replaySection) replaySection.classList.toggle('hidden', !hasEs && !hasEn);
+    if (replayEsBtn) {
+      replayEsBtn.href = hasEs ? _replayEsUrl : '#';
+      replayEsBtn.style.display = hasEs ? '' : 'none';
+    }
+    if (replayEnBtn) {
+      replayEnBtn.href = hasEn ? _replayEnUrl : '#';
+      replayEnBtn.style.display = hasEn ? '' : 'none';
+    }
   }
 
   function _buildUrl() {
