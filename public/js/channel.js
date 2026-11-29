@@ -313,6 +313,7 @@ function appendFeedMsg(fromLabel, type, data, isMine, msgId) {
   const div = document.createElement('div');
   div.className = 'ch-bubble ' + (isMine ? 'mine' : 'theirs');
   if (msgId) div.id = `ch-msg-${msgId}`;
+  if (data.scheduledFlyer) div.classList.add('ch-flyer');
 
   if (!isMine) {
     const nameEl = document.createElement('div');
@@ -872,41 +873,49 @@ async function setMyStatus(status) {
 function _startMeetingCountdown(meetingAt, title, meetingUrl) {
   clearInterval(_meetingTimer);
   const banner    = document.getElementById('chMeetingBanner');
-  const labelEl   = document.getElementById('chMeetingLabel');
-  const countEl   = document.getElementById('chMeetingCountdown');
+  const wrapEl    = document.getElementById('chCountdownWrap');
   const titleEl   = document.getElementById('chMeetingTitle');
   const joinState = document.getElementById('chJoinState');
   const joinBtn   = document.getElementById('chJoinBtn');
   const joinName  = document.getElementById('chJoinMeetingName');
+  const daysEl    = document.getElementById('chCdDaysNum');
+  const hoursEl   = document.getElementById('chCdHoursNum');
+  const minsEl    = document.getElementById('chCdMinsNum');
+  const secsEl    = document.getElementById('chCdSecsNum');
   if (!banner) return;
 
   // Reset to countdown state
   joinState?.classList.add('hidden');
-  if (labelEl)  labelEl.style.display  = '';
-  if (countEl)  countEl.style.display  = '';
-  if (titleEl)  titleEl.style.display  = '';
+  if (wrapEl) wrapEl.style.display = '';
   banner.classList.remove('ch-meeting-join', 'urgent');
 
-  // If no future meeting, check if we should show join button (meeting started < 2h ago)
   if (!meetingAt) { banner.classList.add('hidden'); return; }
   const elapsed = Date.now() - meetingAt.getTime();
   if (elapsed > 0 && elapsed < 7_200_000 && meetingUrl) {
-    _showJoinState(banner, labelEl, countEl, titleEl, joinState, joinBtn, joinName, title, meetingUrl);
+    _showJoinState(banner, wrapEl, joinState, joinBtn, joinName, title, meetingUrl);
     return;
   }
   if (elapsed >= 7_200_000 || (elapsed > 0 && !meetingUrl)) {
-    banner.classList.add('hidden');
-    return;
+    banner.classList.add('hidden'); return;
   }
 
   if (titleEl) titleEl.textContent = title;
+
+  function animPop(el, val) {
+    const str = String(val).padStart(2, '0');
+    if (!el || el.textContent === str) return;
+    el.textContent = str;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
 
   function tick() {
     const diff = meetingAt - new Date();
     if (diff <= 0) {
       clearInterval(_meetingTimer);
       if (meetingUrl) {
-        _showJoinState(banner, labelEl, countEl, titleEl, joinState, joinBtn, joinName, title, meetingUrl);
+        _showJoinState(banner, wrapEl, joinState, joinBtn, joinName, title, meetingUrl);
         setTimeout(() => banner.classList.add('hidden'), 7_200_000);
       } else {
         banner.classList.add('hidden');
@@ -915,15 +924,10 @@ function _startMeetingCountdown(meetingAt, title, meetingUrl) {
     }
     banner.classList.remove('hidden');
     const totalSec = Math.floor(diff / 1000);
-    const days  = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const mins  = Math.floor((totalSec % 3600) / 60);
-    const secs  = totalSec % 60;
-    let str = '';
-    if (days)  str += `${days}d `;
-    if (hours || days) str += `${hours}h `;
-    str += `${String(mins).padStart(2,'0')}m ${String(secs).padStart(2,'0')}s`;
-    if (countEl) countEl.textContent = str;
+    animPop(daysEl,  Math.floor(totalSec / 86400));
+    animPop(hoursEl, Math.floor((totalSec % 86400) / 3600));
+    animPop(minsEl,  Math.floor((totalSec % 3600) / 60));
+    animPop(secsEl,  totalSec % 60);
     banner.classList.toggle('urgent', diff < 3_600_000);
   }
 
@@ -931,12 +935,10 @@ function _startMeetingCountdown(meetingAt, title, meetingUrl) {
   _meetingTimer = setInterval(tick, 1000);
 }
 
-function _showJoinState(banner, labelEl, countEl, titleEl, joinState, joinBtn, joinName, title, url) {
-  if (labelEl) labelEl.style.display = 'none';
-  if (countEl) countEl.style.display = 'none';
-  if (titleEl) titleEl.style.display = 'none';
-  if (joinName) joinName.textContent = title;
-  if (joinBtn) joinBtn.href = url.startsWith('http') ? url : 'https://' + url;
+function _showJoinState(banner, wrapEl, joinState, joinBtn, joinName, title, url) {
+  if (wrapEl)   wrapEl.style.display   = 'none';
+  if (joinName) joinName.textContent   = title;
+  if (joinBtn)  joinBtn.href = url.startsWith('http') ? url : 'https://' + url;
   banner.classList.remove('hidden', 'urgent');
   banner.classList.add('ch-meeting-join');
   joinState?.classList.remove('hidden');

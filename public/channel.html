@@ -11,6 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="/css/wt.css?v=20" />
   <style>
+    /* ── Feed ── */
     .ch-feed {
       flex: 1;
       overflow-y: auto;
@@ -31,289 +32,310 @@
     }
     .ch-bubble.mine   { align-self: flex-end;  background: #2563eb; color: #fff; }
     .ch-bubble.theirs { align-self: flex-start; background: #374151; color: #e5e7eb; }
+    /* Flyer bubbles — centered, full width */
+    .ch-bubble.ch-flyer {
+      align-self: center;
+      max-width: 97%;
+      background: transparent;
+      padding: 0;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .ch-bubble.ch-flyer .ch-img {
+      width: 100%;
+      border-radius: 14px;
+      display: block;
+    }
     .ch-bubble-from   { font-size: 11px; font-weight: 600; margin-bottom: 3px; opacity: 0.7; }
     .ch-img           { max-width: 100%; border-radius: 8px; display: block; cursor: pointer; }
     .ch-link          { color: #93c5fd; text-decoration: underline; word-break: break-all; }
     .ch-bubble.mine .ch-link { color: #bfdbfe; }
     .ch-delete-btn {
       position: absolute;
-      top: 4px;
-      right: 4px;
+      top: 4px; right: 4px;
       background: rgba(220,38,38,0.85);
-      border: none;
-      border-radius: 50%;
-      width: 22px;
-      height: 22px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-      padding: 0;
-      line-height: 1;
+      border: none; border-radius: 50%;
+      width: 22px; height: 22px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2; padding: 0; line-height: 1;
       touch-action: manipulation;
     }
     .ch-delete-btn:hover, .ch-delete-btn:active { background: #dc2626; }
-    .ch-attach-bar {
-      display: flex;
-      gap: 8px;
-      padding: 6px 12px 2px;
-      flex-shrink: 0;
-    }
+    /* ── Attachment bar ── */
+    .ch-attach-bar { display:flex; gap:8px; padding:6px 12px 2px; flex-shrink:0; }
     .ch-attach-btn {
-      background: #374151;
-      border: none;
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 18px;
-      cursor: pointer;
-      color: #fff;
-      display: flex;
-      align-items: center;
+      background:#374151; border:none; border-radius:8px;
+      padding:7px 14px; font-size:18px; cursor:pointer; color:#fff;
+      display:flex; align-items:center;
     }
-    .ch-file-input { display: none; }
-    .ch-link-row {
-      display: flex;
-      gap: 6px;
-      padding: 2px 12px 6px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
-    }
-    .ch-link-row.hidden { display: none; }
+    .ch-file-input { display:none; }
+    .ch-link-row { display:flex; gap:6px; padding:2px 12px 6px; flex-shrink:0; flex-wrap:wrap; }
+    .ch-link-row.hidden { display:none; }
     .ch-link-input {
-      flex: 1;
-      min-width: 120px;
-      background: #374151;
-      border: 1px solid #4b5563;
-      border-radius: 8px;
-      padding: 6px 10px;
-      color: #fff;
-      font-size: 13px;
+      flex:1; min-width:120px; background:#374151;
+      border:1px solid #4b5563; border-radius:8px;
+      padding:6px 10px; color:#fff; font-size:13px;
     }
-    .ch-link-input::placeholder { color: #9ca3af; }
+    .ch-link-input::placeholder { color:#9ca3af; }
     .ch-link-send-btn {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 6px 14px;
-      font-size: 13px;
-      cursor: pointer;
-      flex-shrink: 0;
+      background:#2563eb; color:#fff; border:none;
+      border-radius:8px; padding:6px 14px; font-size:13px;
+      cursor:pointer; flex-shrink:0;
     }
-    /* ── Status button ── */
+    /* ── Status ── */
     .wt-status-btn {
-      margin-left: auto;
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 20px;
-      color: rgba(255,255,255,0.7);
-      font-size: 0.72rem;
-      padding: 3px 10px;
-      cursor: pointer;
-      flex-shrink: 0;
+      margin-left:auto; background:transparent;
+      border:1px solid rgba(255,255,255,0.15); border-radius:20px;
+      color:rgba(255,255,255,0.7); font-size:0.72rem;
+      padding:3px 10px; cursor:pointer; flex-shrink:0;
     }
     .wt-status-pop {
-      position: absolute;
-      top: auto;
-      left: 12px;
-      right: 12px;
-      z-index: 50;
-      background: #1e293b;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      position:absolute; top:auto; left:12px; right:12px; z-index:50;
+      background:#1e293b; border:1px solid rgba(255,255,255,0.12);
+      border-radius:10px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.5);
     }
     .wt-status-opt {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 11px 16px;
-      background: transparent;
-      border: none;
-      color: rgba(255,255,255,0.85);
-      font-size: 0.85rem;
-      cursor: pointer;
+      display:block; width:100%; text-align:left; padding:11px 16px;
+      background:transparent; border:none; color:rgba(255,255,255,0.85);
+      font-size:0.85rem; cursor:pointer;
     }
-    .wt-status-opt:hover { background: rgba(255,255,255,0.08); }
-    /* ── Contact search ── */
+    .wt-status-opt:hover { background:rgba(255,255,255,0.08); }
     .wt-contact-search {
-      width: 100%;
-      padding: 8px 12px;
-      background: rgba(255,255,255,0.06);
-      border: none;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-      color: rgba(255,255,255,0.85);
-      font-size: 0.82rem;
-      outline: none;
-      box-sizing: border-box;
+      width:100%; padding:8px 12px; background:rgba(255,255,255,0.06);
+      border:none; border-bottom:1px solid rgba(255,255,255,0.08);
+      color:rgba(255,255,255,0.85); font-size:0.82rem; outline:none; box-sizing:border-box;
     }
-    .wt-contact-search::placeholder { color: rgba(255,255,255,0.3); }
-    /* ── Status dot variants ── */
-    .wt-contact-dot.away { background: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.25); }
-    .wt-contact-dot.dnd  { background: #ef4444; box-shadow: 0 0 0 2px rgba(239,68,68,0.25); }
-    /* ── Meeting countdown banner ── */
-    @keyframes ch-pulse-glow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4), inset 0 0 40px rgba(59,130,246,0.08); }
-      50%       { box-shadow: 0 0 0 6px rgba(59,130,246,0), inset 0 0 40px rgba(59,130,246,0.18); }
+    .wt-contact-search::placeholder { color:rgba(255,255,255,0.3); }
+    .wt-contact-dot.away { background:#f59e0b; box-shadow:0 0 0 2px rgba(245,158,11,0.25); }
+    .wt-contact-dot.dnd  { background:#ef4444; box-shadow:0 0 0 2px rgba(239,68,68,0.25); }
+
+    /* ═══════════════════════════════════════════════════
+       MEETING COUNTDOWN — dynamic split-digit design
+    ═══════════════════════════════════════════════════ */
+    @keyframes ch-stars {
+      from { background-position: 0 0, 40px 30px, 80px 60px, 20px 90px; }
+      to   { background-position: 600px 400px, -300px 200px, 200px -300px, 450px 150px; }
     }
-    @keyframes ch-pulse-glow-urgent {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5), inset 0 0 40px rgba(239,68,68,0.1); }
-      50%       { box-shadow: 0 0 0 8px rgba(239,68,68,0), inset 0 0 40px rgba(239,68,68,0.22); }
+    @keyframes ch-banner-glow {
+      0%,100% { box-shadow: 0 3px 50px rgba(59,130,246,0.2), 0 0 0 0 rgba(59,130,246,0.15); }
+      50%      { box-shadow: 0 3px 80px rgba(59,130,246,0.45), 0 0 0 10px rgba(59,130,246,0); }
     }
-    @keyframes ch-digit-pop {
-      0%  { transform: scale(1); }
-      50% { transform: scale(1.08); }
-      100%{ transform: scale(1); }
+    @keyframes ch-banner-urgent {
+      0%,100% { box-shadow: 0 3px 50px rgba(239,68,68,0.3), 0 0 0 0 rgba(239,68,68,0.25); }
+      50%      { box-shadow: 0 3px 80px rgba(239,68,68,0.6), 0 0 0 12px rgba(239,68,68,0); }
+    }
+    @keyframes ch-sep-blink {
+      0%,45%,100% { opacity: 1; }
+      50%,95%     { opacity: 0.1; }
+    }
+    @keyframes ch-num-pop {
+      0%  { transform: scale(1) translateY(0);    color: #fff; }
+      30% { transform: scale(1.22) translateY(-3px); color: #93c5fd; }
+      60% { transform: scale(0.94) translateY(1px); }
+      100%{ transform: scale(1) translateY(0);    color: #fff; }
+    }
+    @keyframes ch-num-pop-urgent {
+      0%  { transform: scale(1) translateY(0);    color: #fff; }
+      30% { transform: scale(1.22) translateY(-3px); color: #fca5a5; }
+      60% { transform: scale(0.94) translateY(1px); }
+      100%{ transform: scale(1) translateY(0);    color: #fff; }
+    }
+    @keyframes ch-title-float {
+      0%,100% { transform: translateY(0px); }
+      50%     { transform: translateY(-3px); }
+    }
+    @keyframes ch-shine-sweep {
+      0%   { left: -40%; }
+      100% { left: 140%; }
     }
     .ch-meeting-banner {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 14px 16px 12px;
-      background: linear-gradient(135deg, rgba(30,41,59,0.95) 0%, rgba(15,23,42,0.98) 100%);
-      border-top: 2px solid #3b82f6;
-      border-bottom: 2px solid rgba(59,130,246,0.3);
       flex-shrink: 0;
-      animation: ch-pulse-glow 2.4s ease-in-out infinite;
-      transition: border-color 0.4s, background 0.4s;
       position: relative;
       overflow: hidden;
+      background: linear-gradient(180deg, #060f22 0%, #0b1830 55%, #060f22 100%);
+      border-top: 2px solid #3b82f6;
+      border-bottom: 1px solid rgba(59,130,246,0.18);
+      padding: 14px 10px 16px;
+      animation: ch-banner-glow 3s ease-in-out infinite;
     }
+    /* Animated star field */
     .ch-meeting-banner::before {
       content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(59,130,246,0.06), transparent);
-      animation: shimmer 3s linear infinite;
+      position: absolute; inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.9) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255,255,255,0.65) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255,255,255,0.4) 1px, transparent 1px),
+        radial-gradient(circle, rgba(147,197,253,0.6) 1.5px, transparent 1.5px);
+      background-size: 160px 100px, 110px 80px, 70px 55px, 220px 140px;
+      background-position: 0 0, 40px 30px, 80px 60px, 20px 90px;
+      animation: ch-stars 30s linear infinite;
+      opacity: 0.18;
+      pointer-events: none;
     }
-    @keyframes shimmer {
-      0%   { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
+    /* Light sweep */
+    .ch-meeting-banner::after {
+      content: '';
+      position: absolute; top: 0; bottom: 0; width: 55px;
+      background: linear-gradient(90deg, transparent, rgba(147,197,253,0.18), transparent);
+      animation: ch-shine-sweep 6s linear infinite;
+      pointer-events: none;
     }
     .ch-meeting-banner.hidden { display: none; }
     .ch-meeting-banner.urgent {
+      background: linear-gradient(180deg, #150306 0%, #200510 55%, #150306 100%);
       border-top-color: #ef4444;
-      border-bottom-color: rgba(239,68,68,0.3);
-      animation: ch-pulse-glow-urgent 1.4s ease-in-out infinite;
+      border-bottom-color: rgba(239,68,68,0.18);
+      animation: ch-banner-urgent 1.1s ease-in-out infinite;
     }
-    .ch-meeting-banner.urgent::before {
-      background: linear-gradient(90deg, transparent, rgba(239,68,68,0.08), transparent);
+    .ch-meeting-banner.urgent::after {
+      background: linear-gradient(90deg, transparent, rgba(252,165,165,0.18), transparent);
+    }
+    /* Header: title */
+    .ch-countdown-header {
+      display: flex; align-items: center; justify-content: center;
+      gap: 7px; margin-bottom: 2px; z-index: 1; position: relative;
+    }
+    .ch-countdown-cal { font-size: 18px; }
+    .ch-meeting-title {
+      color: #e0eeff;
+      font-size: 15px; font-weight: 800; letter-spacing: 0.5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 240px; z-index: 1; position: relative;
+      text-shadow: 0 0 18px rgba(96,165,250,0.7), 0 0 36px rgba(59,130,246,0.4);
+      animation: ch-title-float 3.5s ease-in-out infinite;
     }
     .ch-meeting-label {
-      color: rgba(255,255,255,0.45);
-      font-size: 9.5px;
-      text-transform: uppercase;
-      letter-spacing: 1.4px;
-      font-weight: 600;
-      z-index: 1;
+      color: rgba(255,255,255,0.3);
+      font-size: 8.5px; text-transform: uppercase; letter-spacing: 2.2px;
+      font-weight: 600; z-index: 1; position: relative;
+      margin: 4px 0 12px; text-align: center;
     }
-    .ch-meeting-countdown {
+    /* Digit boxes */
+    .ch-countdown-boxes {
+      display: flex; align-items: flex-start; gap: 5px;
+      z-index: 1; position: relative;
+    }
+    .ch-cd-unit { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .ch-cd-num {
+      background: linear-gradient(175deg, rgba(20,52,100,0.95) 0%, rgba(6,18,48,0.98) 100%);
+      border: 1px solid rgba(59,130,246,0.55);
+      border-top: 1px solid rgba(96,165,250,0.7);
+      border-radius: 11px;
       color: #fff;
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      line-height: 1;
-      text-shadow: 0 0 20px rgba(96,165,250,0.7), 0 2px 8px rgba(0,0,0,0.5);
-      font-variant-numeric: tabular-nums;
-      z-index: 1;
-      transition: color 0.4s;
+      font-size: 32px; font-weight: 900;
+      width: 60px; height: 52px;
+      display: flex; align-items: center; justify-content: center;
+      font-variant-numeric: tabular-nums; letter-spacing: -1px;
+      text-shadow: 0 0 22px rgba(96,165,250,1), 0 0 10px rgba(59,130,246,0.6), 0 2px 5px rgba(0,0,0,0.7);
+      box-shadow:
+        0 5px 20px rgba(0,0,0,0.55),
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        inset 0 -1px 0 rgba(0,0,0,0.4);
+      transform-origin: center;
+      position: relative;
     }
-    .ch-meeting-banner.urgent .ch-meeting-countdown {
-      color: #fca5a5;
-      text-shadow: 0 0 20px rgba(239,68,68,0.8), 0 2px 8px rgba(0,0,0,0.5);
+    /* Glass line in middle of each box */
+    .ch-cd-num::after {
+      content: '';
+      position: absolute;
+      left: 6px; right: 6px;
+      top: 50%; height: 1px;
+      background: rgba(0,0,0,0.35);
+      transform: translateY(-50%);
+      pointer-events: none;
     }
-    .ch-meeting-title {
-      color: rgba(255,255,255,0.65);
-      font-size: 11.5px;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 90%;
-      z-index: 1;
+    .ch-cd-num.pop { animation: ch-num-pop 0.32s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+    .ch-meeting-banner.urgent .ch-cd-num {
+      border-color: rgba(239,68,68,0.6);
+      border-top-color: rgba(252,165,165,0.7);
+      text-shadow: 0 0 22px rgba(239,68,68,1), 0 0 10px rgba(220,38,38,0.6), 0 2px 5px rgba(0,0,0,0.7);
+      background: linear-gradient(175deg, rgba(80,8,8,0.95) 0%, rgba(32,3,3,0.98) 100%);
     }
-    .ch-meeting-icon { display: none; }
-    /* ── Join state ── */
-    @keyframes ch-btn-pulse {
-      0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(34,197,94,0.75), 0 6px 28px rgba(34,197,94,0.35); }
-      40%  { transform: scale(1.07); box-shadow: 0 0 0 18px rgba(34,197,94,0), 0 10px 36px rgba(34,197,94,0.55); }
-      100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(34,197,94,0), 0 6px 28px rgba(34,197,94,0.35); }
+    .ch-meeting-banner.urgent .ch-cd-num.pop { animation: ch-num-pop-urgent 0.32s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+    .ch-cd-label {
+      color: rgba(255,255,255,0.3);
+      font-size: 8px; text-transform: uppercase; letter-spacing: 1.8px; font-weight: 700;
     }
-    @keyframes ch-btn-shine {
+    .ch-cd-sep {
+      color: rgba(96,165,250,0.7);
+      font-size: 28px; font-weight: 900;
+      align-self: flex-start; margin-top: 10px; line-height: 1;
+      animation: ch-sep-blink 1s step-end infinite;
+      text-shadow: 0 0 14px rgba(96,165,250,0.6);
+    }
+    .ch-meeting-banner.urgent .ch-cd-sep {
+      color: rgba(252,165,165,0.7);
+      text-shadow: 0 0 14px rgba(239,68,68,0.6);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       JOIN STATE — when countdown hits zero
+    ═══════════════════════════════════════════════════ */
+    @keyframes ch-green-pulse {
+      0%,100% { box-shadow: 0 3px 50px rgba(34,197,94,0.2), 0 0 0 0 rgba(34,197,94,0.2); }
+      50%      { box-shadow: 0 3px 80px rgba(34,197,94,0.5), 0 0 0 12px rgba(34,197,94,0); }
+    }
+    @keyframes ch-btn-ring {
+      0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(34,197,94,0.8), 0 8px 32px rgba(34,197,94,0.4); }
+      45%  { transform: scale(1.08); box-shadow: 0 0 0 20px rgba(34,197,94,0), 0 12px 44px rgba(34,197,94,0.6); }
+      100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(34,197,94,0), 0 8px 32px rgba(34,197,94,0.4); }
+    }
+    @keyframes ch-btn-gloss {
       0%   { background-position: -300% center; }
       100% { background-position: 300% center; }
     }
     @keyframes ch-join-enter {
-      0%   { opacity: 0; transform: scale(0.85) translateY(10px); }
-      70%  { transform: scale(1.03) translateY(-2px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0%   { opacity:0; transform: scale(0.8) translateY(14px); }
+      65%  { transform: scale(1.04) translateY(-3px); }
+      100% { opacity:1; transform: scale(1) translateY(0); }
     }
-    @keyframes ch-green-glow {
-      0%, 100% { box-shadow: inset 0 0 60px rgba(34,197,94,0.07); }
-      50%       { box-shadow: inset 0 0 60px rgba(34,197,94,0.18); }
+    @keyframes ch-above-glow {
+      0%,100% { text-shadow: 0 0 10px rgba(255,255,255,0.1); }
+      50%     { text-shadow: 0 0 20px rgba(134,239,172,0.5); }
     }
     .ch-meeting-banner.ch-meeting-join {
+      background: linear-gradient(165deg, #031a0a 0%, #040e06 100%) !important;
       border-top: 2px solid #22c55e !important;
-      border-bottom: 2px solid rgba(34,197,94,0.3) !important;
-      background: linear-gradient(160deg, rgba(5,46,22,0.97) 0%, rgba(2,20,10,0.99) 100%) !important;
-      animation: ch-green-glow 2.5s ease-in-out infinite !important;
-      padding: 16px 16px 18px !important;
-      gap: 8px !important;
+      border-bottom: 1px solid rgba(34,197,94,0.2) !important;
+      animation: ch-green-pulse 2.8s ease-in-out infinite !important;
+      padding: 18px 16px 20px !important;
     }
-    .ch-meeting-banner.ch-meeting-join::before { opacity: 0 !important; }
+    .ch-meeting-banner.ch-meeting-join::before { opacity: 0.06 !important; }
+    .ch-meeting-banner.ch-meeting-join::after  { background: linear-gradient(90deg, transparent, rgba(134,239,172,0.15), transparent) !important; }
     .ch-join-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 7px;
-      width: 100%;
-      animation: ch-join-enter 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+      animation: ch-join-enter 0.65s cubic-bezier(0.34,1.56,0.64,1) forwards;
     }
     .ch-join-state.hidden { display: none; }
     .ch-join-above {
-      color: rgba(255,255,255,0.8);
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      text-align: center;
+      color: rgba(255,255,255,0.85); font-size: 15px; font-weight: 700;
+      letter-spacing: 0.3px; text-align: center;
+      animation: ch-above-glow 2s ease-in-out infinite;
     }
     .ch-join-meeting-name {
-      color: rgba(134,239,172,0.85);
-      font-size: 11.5px;
-      font-weight: 500;
-      text-align: center;
-      letter-spacing: 0.5px;
+      color: rgba(134,239,172,0.9); font-size: 12px; font-weight: 600;
+      text-align: center; letter-spacing: 0.6px;
+      text-shadow: 0 0 10px rgba(34,197,94,0.4);
     }
     .ch-join-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px 44px;
-      margin-top: 4px;
-      background: linear-gradient(100deg, #4ade80 0%, #22c55e 25%, #16a34a 50%, #22c55e 75%, #4ade80 100%);
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 17px 48px; margin-top: 6px;
+      background: linear-gradient(105deg, #4ade80 0%, #22c55e 22%, #16a34a 50%, #22c55e 78%, #4ade80 100%);
       background-size: 300% auto;
-      color: #fff;
-      text-decoration: none;
-      border-radius: 60px;
-      border: 2px solid rgba(255,255,255,0.22);
-      animation: ch-btn-pulse 1.7s ease-in-out infinite, ch-btn-shine 2.8s linear infinite;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.35);
-      outline: none;
+      color: #fff; text-decoration: none; border-radius: 60px;
+      border: 2px solid rgba(255,255,255,0.25);
+      animation: ch-btn-ring 1.8s ease-in-out infinite, ch-btn-gloss 3s linear infinite;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      outline: none; -webkit-tap-highlight-color: transparent;
     }
-    .ch-join-btn-text {
-      font-size: 21px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      white-space: nowrap;
-    }
-    .ch-join-btn:active { transform: scale(0.96); }
+    .ch-join-btn-text { font-size: 22px; font-weight: 900; letter-spacing: 0.5px; white-space: nowrap; }
+    .ch-join-btn:active { transform: scale(0.95) !important; animation: none !important; }
   </style>
 </head>
 <body>
@@ -382,11 +404,38 @@
 
     <!-- Next Meeting Countdown / Join -->
     <div class="ch-meeting-banner hidden" id="chMeetingBanner">
-      <!-- countdown state -->
-      <span class="ch-meeting-label" id="chMeetingLabel">📅 Next meeting will start in</span>
-      <span class="ch-meeting-countdown" id="chMeetingCountdown">—</span>
-      <span class="ch-meeting-title" id="chMeetingTitle"></span>
-      <!-- join state (shown when countdown reaches zero) -->
+
+      <!-- ── Countdown state ── -->
+      <div id="chCountdownWrap">
+        <div class="ch-countdown-header">
+          <span class="ch-countdown-cal">📅</span>
+          <span class="ch-meeting-title" id="chMeetingTitle">Meeting</span>
+        </div>
+        <p class="ch-meeting-label" id="chMeetingLabel">La próxima reunión comenzará en</p>
+        <div class="ch-countdown-boxes">
+          <div class="ch-cd-unit">
+            <div class="ch-cd-num" id="chCdDaysNum">00</div>
+            <div class="ch-cd-label">Días</div>
+          </div>
+          <div class="ch-cd-sep">:</div>
+          <div class="ch-cd-unit">
+            <div class="ch-cd-num" id="chCdHoursNum">00</div>
+            <div class="ch-cd-label">Horas</div>
+          </div>
+          <div class="ch-cd-sep">:</div>
+          <div class="ch-cd-unit">
+            <div class="ch-cd-num" id="chCdMinsNum">00</div>
+            <div class="ch-cd-label">Min</div>
+          </div>
+          <div class="ch-cd-sep">:</div>
+          <div class="ch-cd-unit">
+            <div class="ch-cd-num" id="chCdSecsNum">00</div>
+            <div class="ch-cd-label">Seg</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Join state (shown when countdown hits zero) ── -->
       <div class="ch-join-state hidden" id="chJoinState">
         <span class="ch-join-above">Para ingresar a la reunión</span>
         <span class="ch-join-meeting-name" id="chJoinMeetingName"></span>
@@ -394,6 +443,7 @@
           <span class="ch-join-btn-text">🎯 Haz Clic Aquí</span>
         </a>
       </div>
+
     </div>
 
     <!-- Channel / contacts selector -->
