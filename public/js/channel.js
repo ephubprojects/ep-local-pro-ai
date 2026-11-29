@@ -93,6 +93,13 @@ let chContactSearch  = '';
 let orgStatus        = 'available';
 let _meetingTimer    = null;
 
+// Registration Manager
+let _regCode      = '';
+let _regBaseUrl   = '';
+let _regFlyerUrl  = '';
+let _regEnabled   = false;
+let _regUnlocked  = false; // session-level: stays true once code is verified
+
 // ── DOM ──────────────────────────────────────────────────────
 const $loading    = document.getElementById('chLoading');
 const $error      = document.getElementById('chError');
@@ -173,6 +180,7 @@ async function init() {
     showScreen('main');
     initAttachments();
     initStatusBtn();
+    initRegPanel();
 
     loadOnlineList();
     setInterval(loadOnlineList, 30_000);
@@ -753,9 +761,14 @@ async function loadContacts() {
         };
       });
 
-    // Load organizer status + meeting countdown
+    // Load organizer status + meeting countdown + registration
     const cd = (await getDoc(doc(db, 'hub_channels', channelId))).data() || {};
-    orgStatus = cd.orgStatus || 'available';
+    orgStatus    = cd.orgStatus || 'available';
+    _regCode     = cd.regCode         || '';
+    _regBaseUrl  = cd.regBaseUrl      || '';
+    _regFlyerUrl = cd.regPromoFlyerUrl || '';
+    _regEnabled  = !!(cd.regEnabled && _regCode);
+    document.getElementById('chRegToggle')?.classList.toggle('hidden', !_regEnabled);
     _startMeetingCountdown(cd.nextMeetingAt?.toDate?.() ?? null, cd.nextMeetingTitle || '', cd.nextMeetingUrl || '');
     // Load my own status if I'm a member
     if (identity?.memberId) {
@@ -830,7 +843,26 @@ function renderContacts() {
   }
   chMemberList.forEach(m => {
     const btn = mk(chLastSpeakerId === m.code, chSelectedTarget === m.code, null, m.name, m.role, m.online, m.code, m.phone || '', m.status || 'available');
-    if (btn) list.appendChild(btn);
+    if (!btn) return;
+    if (identity?.from === 'org') {
+      const wrap = document.createElement('div');
+      wrap.className = 'ch-remove-member-wrap';
+      btn.style.flex = '1';
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'ch-remove-member-btn';
+      removeBtn.title = `Remove ${m.name}`;
+      removeBtn.textContent = '✕';
+      removeBtn.addEventListener('click', async e => {
+        e.stopPropagation();
+        if (!confirm(`Remove "${m.name}" from this channel?`)) return;
+        await removeMember(m.memberId, m.name);
+      });
+      wrap.appendChild(btn);
+      wrap.appendChild(removeBtn);
+      list.appendChild(wrap);
+    } else {
+      list.appendChild(btn);
+    }
   });
 
   updateContactsToggle();
@@ -838,6 +870,21 @@ function renderContacts() {
   if (chContactSearch) {
     const s = list.querySelector('.wt-contact-search');
     if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+  }
+}
+
+async function removeMember(memberId, name) {
+  try {
+    await updateDoc(doc(db, 'hub_members', memberId), { active: false });
+    // Pull removed member out of local list immediately
+    chMemberList = chMemberList.filter(m => m.memberId !== memberId);
+    if (chSelectedTarget === chMemberList.find(m => m.memberId === memberId)?.code) {
+      chSelectedTarget = null;
+    }
+    renderContacts();
+  } catch (err) {
+    console.error('removeMember error:', err);
+    alert(`Could not remove ${name}. Check connection and try again.`);
   }
 }
 
@@ -876,7 +923,7 @@ function _startMeetingCountdown(meetingAt, title, meetingUrl) {
   const wrapEl    = document.getElementById('chCountdownWrap');
   const titleEl   = document.getElementById('chMeetingTitle');
   const joinState = document.getElementById('chJoinState');
-  const joinBtn   = document.getElementById('chJoinBtn');
+  const joinBtn   = document.getElementById('chMeetingJoinBtn');
   const joinName  = document.getElementById('chJoinMeetingName');
   const daysEl    = document.getElementById('chCdDaysNum');
   const hoursEl   = document.getElementById('chCdHoursNum');
@@ -1140,6 +1187,111 @@ function showError(title, msg) {
   document.getElementById('chErrorTitle').textContent = title;
   document.getElementById('chErrorMsg').textContent   = msg;
   showScreen('error');
+}
+
+// ── Registration Manager ──────────────────────────────────────
+function initRegPanel() {
+  const overlay    = document.getElementById('chRegOverlay');
+  const toggle     = document.getElementById('chRegToggle');
+  const closeBtn   = document.getElementById('chRegClose');
+  const lockState  = document.getElementById('chRegLockState');
+  const infoState  = document.getElementById('chRegInfoState');
+  const codeIn     = document.getElementById('chRegCodeIn');
+  const verifyBtn  = document.getElementById('chRegVerifyBtn');
+  const errEl      = document.getElementById('chRegErr');
+  const flyerImg   = document.getElementById('chRegFlyerImg');
+  const usernameIn = document.getElementById('chRegUsernameIn');
+  const urlText    = document.getElementById('chRegUrlText');
+  const copyBtn    = document.getElementById('chRegCopyBtn');
+  const waBtn      = document.getElementById('chRegWaBtn');
+  if (!overlay || !toggle) return;
+
+  function openPanel() {
+    overlay.classList.remove('hidden');
+    if (_regUnlocked) {
+      showInfoState();
+    } else {
+      lockState?.classList.remove('hidden');
+      infoState?.classList.add('hidden');
+      if (codeIn) { codeIn.value = ''; }
+      errEl?.classList.add('hidden');
+      setTimeout(() => codeIn?.focus(), 150);
+    }
+  }
+
+  function closePanel() {
+    overlay.classList.add('hidden');
+  }
+
+  function showInfoState() {
+    lockState?.classList.add('hidden');
+    infoState?.classList.remove('hidden');
+    if (_regFlyerUrl) {
+      flyerImg.src = _regFlyerUrl;
+      flyerImg.classList.remove('hidden');
+    } else {
+      flyerImg?.classList.add('hidden');
+    }
+    _updateUrl();
+    setTimeout(() => usernameIn?.focus(), 150);
+  }
+
+  function _buildUrl() {
+    const username = (usernameIn?.value || '').trim();
+    if (!_regBaseUrl || !username) return '';
+    return _regBaseUrl.replace(/\/$/, '') + username;
+  }
+
+  function _updateUrl() {
+    const url = _buildUrl();
+    if (urlText) urlText.textContent = url || '—';
+    if (waBtn) {
+      waBtn.href = url
+        ? `https://wa.me/?text=${encodeURIComponent(url)}`
+        : '#';
+    }
+  }
+
+  usernameIn?.addEventListener('input', _updateUrl);
+
+  verifyBtn?.addEventListener('click', () => {
+    const entered = (codeIn?.value || '').replace(/\D/g, '');
+    if (!_regEnabled || !_regCode) {
+      if (errEl) errEl.textContent = 'Registro no configurado por el organizador.';
+      errEl?.classList.remove('hidden');
+      return;
+    }
+    if (entered === _regCode) {
+      _regUnlocked = true;
+      errEl?.classList.add('hidden');
+      showInfoState();
+    } else {
+      if (errEl) errEl.textContent = 'Código incorrecto. Intenta de nuevo.';
+      errEl?.classList.remove('hidden');
+      if (codeIn) { codeIn.value = ''; codeIn.focus(); }
+    }
+  });
+
+  codeIn?.addEventListener('keydown', e => { if (e.key === 'Enter') verifyBtn?.click(); });
+
+  copyBtn?.addEventListener('click', async () => {
+    const url = _buildUrl();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+    }
+    copyBtn.textContent = '✅ Copiado';
+    setTimeout(() => { copyBtn.textContent = '📋 Copiar'; }, 2200);
+  });
+
+  toggle.addEventListener('click', openPanel);
+  closeBtn?.addEventListener('click', closePanel);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closePanel(); });
 }
 
 // ── Presence cleanup on page hide ────────────────────────────

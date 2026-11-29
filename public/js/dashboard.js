@@ -5197,6 +5197,7 @@ async function loadHubChannels() {
       qs('#hubFlyerCard')?.classList.add('hidden');
       qs('#hubInviteLinkCard')?.classList.add('hidden');
       qs('#hubMeetingCard')?.classList.add('hidden');
+      qs('#hubRegCard')?.classList.add('hidden');
       _hubSelectedChannelId = null;
       return;
     }
@@ -5297,6 +5298,24 @@ async function _loadHubChannelDetails() {
       }
       qs('#hubMeetingSaveBtn').onclick  = saveHubNextMeeting;
       qs('#hubMeetingClearBtn').onclick = clearHubNextMeeting;
+    }
+
+    // ── Registration Manager card ──
+    const regCard = qs('#hubRegCard');
+    if (regCard) {
+      regCard.classList.remove('hidden');
+      qs('#hubRegCode').value    = data.regCode    || _genRegCode();
+      qs('#hubRegBaseUrl').value = data.regBaseUrl || '';
+      const preview = qs('#hubRegFlyerPreview');
+      if (preview && data.regPromoFlyerUrl) {
+        preview.src = data.regPromoFlyerUrl;
+        preview.style.display = 'block';
+      }
+      if (data.regBaseUrl) {
+        qs('#hubRegCurrentUrl').textContent = `Base URL: ${data.regBaseUrl}  ·  Code: ${data.regCode || '—'}`;
+      }
+      qs('#hubRegSaveBtn').onclick      = saveHubRegSetup;
+      qs('#hubRegResetCodeBtn').onclick = resetRegCode;
     }
 
     _loadHubUsers();
@@ -5764,5 +5783,55 @@ async function clearHubNextMeeting() {
   } catch (err) {
     console.error('clearHubNextMeeting error:', err);
     showToast('Failed to clear meeting.', 'error');
+  }
+}
+
+// ── Registration Manager ──────────────────────────────────────
+
+function _genRegCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function resetRegCode() {
+  const code = _genRegCode();
+  if (qs('#hubRegCode')) qs('#hubRegCode').value = code;
+  showToast('New code generated — click Save to apply it.');
+}
+
+async function saveHubRegSetup() {
+  const baseUrl = (qs('#hubRegBaseUrl')?.value || '').trim();
+  const code    = (qs('#hubRegCode')?.value    || '').trim();
+  const file    = qs('#hubRegFlyerInput')?.files?.[0];
+
+  if (!baseUrl) { showToast('Base URL is required.', 'error'); return; }
+  if (!/^\d{6}$/.test(code)) { showToast('Code must be exactly 6 digits.', 'error'); return; }
+  if (!_hubSelectedChannelId) return;
+
+  const btn = qs('#hubRegSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const updates = { regBaseUrl: baseUrl, regCode: code, regEnabled: true };
+
+    if (file) {
+      const ext  = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const iRef = storageRef(storage, `hub_images/${_hubSelectedChannelId}/reg_flyer_${Date.now()}.${ext}`);
+      const snap = await uploadBytes(iRef, file, { contentType: file.type || 'image/jpeg' });
+      updates.regPromoFlyerUrl    = await getDownloadURL(snap.ref);
+      updates.regPromoStoragePath = snap.ref.fullPath;
+    }
+
+    await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), updates);
+    showToast('Registration setup saved!');
+    qs('#hubRegCurrentUrl').textContent = `Base URL: ${baseUrl}  ·  Code: ${code}`;
+
+    if (updates.regPromoFlyerUrl) {
+      const preview = qs('#hubRegFlyerPreview');
+      if (preview) { preview.src = updates.regPromoFlyerUrl; preview.style.display = 'block'; }
+    }
+  } catch (err) {
+    console.error('saveHubRegSetup error:', err);
+    showToast('Failed to save registration setup.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Registration Setup';
   }
 }

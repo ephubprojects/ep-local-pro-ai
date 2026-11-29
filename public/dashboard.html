@@ -1265,14 +1265,44 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="hubMeetingUrl">Meeting URL (optional — Zoom, Google Meet, etc.)</label>
-          <input type="url" id="hubMeetingUrl" placeholder="https://zoom.us/j/... or https://meet.google.com/..." />
+          <label for="hubMeetingUrl">Meeting URL (optional — EP HUB LIVE)</label>
+          <input type="url" id="hubMeetingUrl" placeholder="https://ephub.ai/present.html?uid=... (EP HUB LIVE session URL)" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn-primary" id="hubMeetingSaveBtn">🕐 Set Meeting</button>
           <button class="btn-action" id="hubMeetingClearBtn" style="color:#ef4444;border-color:#fca5a5;">Clear</button>
         </div>
         <div id="hubMeetingCurrent" style="margin-top:12px;font-size:0.85rem;color:#64748b;min-height:18px;"></div>
+      </div>
+
+      <!-- Registration Manager -->
+      <div class="section-card hidden" id="hubRegCard">
+        <div class="section-card-header">
+          <h2>🔗 Registration Manager</h2>
+        </div>
+        <p class="form-hint" style="margin:0 0 14px;">Members unlock this with a 6-digit code. They type their username and instantly get a personalized registration URL to share.</p>
+        <div class="form-row" style="align-items:flex-end;gap:12px;">
+          <div class="form-group" style="max-width:200px;">
+            <label for="hubRegCode">Access Code (6 digits)</label>
+            <input type="text" id="hubRegCode" maxlength="6" placeholder="000000" readonly
+                   style="font-size:1.5rem;letter-spacing:8px;text-align:center;font-weight:800;padding:10px;" />
+          </div>
+          <button class="btn-action" id="hubRegResetCodeBtn" style="margin-bottom:1px;">🔄 New Code</button>
+        </div>
+        <div class="form-group">
+          <label for="hubRegBaseUrl">Registration URL Prefix</label>
+          <input type="url" id="hubRegBaseUrl" placeholder="https://ephub.ai/join?ref=" />
+          <p class="form-hint" style="margin:4px 0 0;">Members' username is appended to this URL automatically (e.g. prefix + <strong>johndoe</strong>).</p>
+        </div>
+        <div class="form-group">
+          <label>Promo Flyer (optional)</label>
+          <input type="file" id="hubRegFlyerInput" accept="image/*"
+                 style="padding:6px;border:1px dashed var(--border,#e2e8f0);border-radius:8px;width:100%;box-sizing:border-box;cursor:pointer;background:#fafafa;" />
+        </div>
+        <img id="hubRegFlyerPreview" src="" alt="Promo flyer preview"
+             style="max-width:220px;border-radius:10px;display:none;margin-bottom:10px;" />
+        <button class="btn-primary" id="hubRegSaveBtn">💾 Save Registration Setup</button>
+        <div id="hubRegCurrentUrl" style="margin-top:10px;font-size:0.8rem;color:#64748b;font-family:monospace;word-break:break-all;"></div>
       </div>
 
       <!-- Scheduled Flyers -->

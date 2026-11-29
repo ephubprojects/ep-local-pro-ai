@@ -168,7 +168,10 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isAuth() && resource.data.ownerId == request.auth.uid)
         || request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['hubOnline', 'hubLastSeen', 'status']);
+             .hasOnly(['hubOnline', 'hubLastSeen', 'status'])
+        // Organizer (unauthenticated) can deactivate a member
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+            && request.resource.data.active == false);
       allow delete: if isAdmin() || (isAuth() && resource.data.ownerId == request.auth.uid);
     }
 
