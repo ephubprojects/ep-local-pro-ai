@@ -61,6 +61,19 @@ const $chRxAudio = (() => {
 let rxAudioCtx    = null;
 let rxAudioSource = null;
 
+// Unlock audio on the very first page interaction (touchstart or click).
+// This covers members who only want to listen and never press the PTT "Activate"
+// button — without this their AudioContext stays locked and they hear nothing.
+function _tryUnlockAudio() {
+  try {
+    $chRxAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    $chRxAudio.play().catch(() => {});
+  } catch (_) {}
+  try { getRxAudioCtx().resume().catch(() => {}); } catch (_) {}
+}
+document.addEventListener('touchstart', _tryUnlockAudio, { once: true, passive: true, capture: true });
+document.addEventListener('click',      _tryUnlockAudio, { once: true, passive: true, capture: true });
+
 function getRxAudioCtx() {
   if (!rxAudioCtx || rxAudioCtx.state === 'closed') {
     rxAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -493,13 +506,17 @@ async function drainAudioQueue() {
   if ($audioFrom) $audioFrom.textContent = fromName;
   $audioInd?.classList.remove('hidden');
 
-  try {
-    const ctx = getRxAudioCtx();
-    if (ctx.state === 'suspended') await ctx.resume();
+  // Resume AudioContext in its own try-catch — if this throws (iOS, no user gesture)
+  // we must NOT let the outer catch discard the queue item. After the resume attempt,
+  // ctxReady tells us which playback path to use.
+  const ctx = getRxAudioCtx();
+  if (ctx.state === 'suspended') try { await ctx.resume(); } catch (_) {}
+  const ctxReady = ctx.state === 'running';
 
+  try {
     if (b64Data?.b64) {
-      // Base64 path — decode directly through AudioContext (no CORS needed).
-      // AudioContext stays in PlayAndRecord mode so the mic is never blocked.
+      // Base64 path — only viable when AudioContext is running.
+      if (!ctxReady) throw new Error('ctx suspended — b64 cannot play');
       const bytes = Uint8Array.from(atob(b64Data.b64), c => c.charCodeAt(0));
       const buf   = await ctx.decodeAudioData(bytes.buffer);
 
@@ -517,33 +534,36 @@ async function drainAudioQueue() {
       });
 
     } else if (audioUrl) {
-      // Try proxy → fetch → decodeAudioData first.
+      // Try proxy → fetch → decodeAudioData first (only when AudioContext is running).
       // The proxy fetches from Firebase Storage server-side (no CORS) and returns
       // the full file. decodeAudioData reads actual audio data, so Chrome-recorded
       // WebM blobs with missing duration metadata play completely instead of cutting off.
+      // If the AudioContext is suspended, skip straight to the <audio> fallback.
       let decoded = false;
-      try {
-        const proxyUrl = `/.netlify/functions/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
-        const resp = await fetch(proxyUrl);
-        if (resp.ok) {
-          const ab  = await resp.arrayBuffer();
-          const buf = await ctx.decodeAudioData(ab);
+      if (ctxReady) {
+        try {
+          const proxyUrl = `/.netlify/functions/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
+          const resp = await fetch(proxyUrl);
+          if (resp.ok) {
+            const ab  = await resp.arrayBuffer();
+            const buf = await ctx.decodeAudioData(ab);
 
-          await new Promise(resolve => {
-            const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, 60_000);
-            _resolveRxAudio = resolve;
-            rxAudioSource = ctx.createBufferSource();
-            rxAudioSource.buffer = buf;
-            rxAudioSource.connect(ctx.destination);
-            rxAudioSource.onended = () => {
-              if (!_resolveRxAudio) return;
-              _resolveRxAudio = null; clearTimeout(timeout); rxAudioSource = null; resolve();
-            };
-            rxAudioSource.start();
-          });
-          decoded = true;
-        }
-      } catch (_) { /* fall through to <audio> */ }
+            await new Promise(resolve => {
+              const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, 60_000);
+              _resolveRxAudio = resolve;
+              rxAudioSource = ctx.createBufferSource();
+              rxAudioSource.buffer = buf;
+              rxAudioSource.connect(ctx.destination);
+              rxAudioSource.onended = () => {
+                if (!_resolveRxAudio) return;
+                _resolveRxAudio = null; clearTimeout(timeout); rxAudioSource = null; resolve();
+              };
+              rxAudioSource.start();
+            });
+            decoded = true;
+          }
+        } catch (_) { /* fall through to <audio> */ }
+      }
 
       if (!decoded) {
         // Fallback: stream directly via pre-unlocked <audio> element.
@@ -632,6 +652,10 @@ function startRec(e) {
   if (isRecording || micRequesting || !mediaStream) return;
   pttHeld = true;
   micRequesting = true;
+
+  // PTT press is a user gesture — resume AudioContext so incoming audio
+  // is not silently dropped if iOS auto-suspended it during inactivity.
+  try { getRxAudioCtx().resume().catch(() => {}); } catch (_) {}
 
   // Stop active playback before requesting mic. Fully abandoning $chRxAudio
   // (src='', load()) signals iOS to release Playback so getUserMedia gets a live mic.
