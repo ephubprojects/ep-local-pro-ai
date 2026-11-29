@@ -112,6 +112,15 @@ const $audioInd   = document.getElementById('chAudioIndicator');
 const $audioFrom  = document.getElementById('chAudioFrom');
 const $onlineText = document.getElementById('chOnlineText');
 
+// ── Helpers ──────────────────────────────────────────────────
+function withTimeout(promise, ms) {
+  const err = Object.assign(new Error('timeout'), { isTimeout: true });
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(err), ms))
+  ]);
+}
+
 // ── Boot ─────────────────────────────────────────────────────
 init();
 
@@ -133,7 +142,7 @@ async function init() {
   const _loadTimeout = window._chLoadTimeout ?? null;
 
   try {
-    const channelSnap = await getDoc(doc(db, 'hub_channels', channelId));
+    const channelSnap = await withTimeout(getDoc(doc(db, 'hub_channels', channelId)), 8000);
     if (!channelSnap.exists()) {
       clearTimeout(_loadTimeout);
       return showError('Invalid Link', 'Channel not found. Ask your organizer for a new link.');
@@ -157,7 +166,7 @@ async function init() {
         where('channelId', '==', channelId),
         where('code', '==', memberCode)
       );
-      const memSnap = await getDocs(memQ);
+      const memSnap = await withTimeout(getDocs(memQ), 8000);
 
       if (memSnap.empty) {
         return showError('Invalid Link', 'This link is no longer valid. Ask your organizer for a new one.');
@@ -204,7 +213,11 @@ async function init() {
   } catch (err) {
     clearTimeout(_loadTimeout);
     console.error('channel init error:', err);
-    showError('Connection Error', 'Failed to connect. Check your internet connection and try again.');
+    showError(
+      err.isTimeout ? 'Connection Timeout' : 'Connection Error',
+      'Could not reach the server. Check your internet and tap Retry.',
+      true
+    );
   }
 }
 
@@ -1206,9 +1219,25 @@ async function initJoinScreen() {
   }
 }
 
-function showError(title, msg) {
+function showError(title, msg, retryable = false) {
   document.getElementById('chErrorTitle').textContent = title;
   document.getElementById('chErrorMsg').textContent   = msg;
+  const errEl = document.getElementById('chError');
+  let btn = document.getElementById('chErrorRetryBtn');
+  if (retryable) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'chErrorRetryBtn';
+      btn.textContent = '🔄 Retry';
+      btn.onclick = () => location.reload();
+      btn.style.cssText = 'margin-top:20px;padding:13px 36px;background:#2563eb;color:#fff;'
+        + 'border:none;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:700;';
+      errEl.appendChild(btn);
+    }
+    btn.style.display = 'inline-block';
+  } else if (btn) {
+    btn.style.display = 'none';
+  }
   showScreen('error');
 }
 
