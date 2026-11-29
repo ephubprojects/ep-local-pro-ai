@@ -140,6 +140,21 @@ init();
 async function init() {
   registerSW();
 
+  // ── iOS home-screen (PWA standalone) URL restore ─────────────────────────
+  // iOS 16+ uses the manifest's start_url (/channel) when launching a saved
+  // home-screen icon, dropping the user's ?c=&m= query params. We detect this
+  // and redirect back to the last known good URL stored in localStorage.
+  const isStandalone = navigator.standalone === true
+    || matchMedia('(display-mode: standalone)').matches;
+  if (isStandalone && !channelId) {
+    const saved = localStorage.getItem('chSavedUrl');
+    if (saved) { location.replace(saved); return; }
+  }
+  // Always keep the saved URL fresh so the restore above works next time.
+  if (channelId && (memberCode || orgToken)) {
+    try { localStorage.setItem('chSavedUrl', location.href); } catch (_) {}
+  }
+
   // Invite/join mode — show join form, skip regular channel init
   if (channelId && inviteCode && !memberCode && !orgToken) {
     return initJoinScreen();
