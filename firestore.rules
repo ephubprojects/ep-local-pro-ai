@@ -155,7 +155,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isAuth() && resource.data.ownerId == request.auth.uid)
         || request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['orgOnline', 'orgLastSeen']);
+             .hasOnly(['orgOnline', 'orgLastSeen', 'orgStatus']);
       allow delete: if isAdmin() || (isAuth() && resource.data.ownerId == request.auth.uid);
     }
 
@@ -168,7 +168,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isAuth() && resource.data.ownerId == request.auth.uid)
         || request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['hubOnline', 'hubLastSeen']);
+             .hasOnly(['hubOnline', 'hubLastSeen', 'status']);
       allow delete: if isAdmin() || (isAuth() && resource.data.ownerId == request.auth.uid);
     }
 

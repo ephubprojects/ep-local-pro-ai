@@ -5396,17 +5396,20 @@ async function addHubUser() {
   btn.innerHTML = '<span class="spinner"></span> Adding…';
 
   try {
+    const phone = (qs('#hubUserPhone')?.value || '').trim();
     const code = _genHubCode();
     await addDoc(collection(db, 'hub_members'), {
       channelId: _hubSelectedChannelId,
       ownerId:   currentUser.uid,
       name,
+      ...(phone ? { phone } : {}),
       role,
       code,
       active:    true,
       createdAt: serverTimestamp()
     });
     qs('#hubUserName').value = '';
+    if (qs('#hubUserPhone')) qs('#hubUserPhone').value = '';
     qs('#hubUserRole').value = '';
     showToast(`${name} added!`);
     _loadHubUsers();

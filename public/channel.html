@@ -81,6 +81,58 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    /* ── Status button ── */
+    .wt-status-btn {
+      margin-left: auto;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      color: rgba(255,255,255,0.7);
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .wt-status-pop {
+      position: absolute;
+      top: auto;
+      left: 12px;
+      right: 12px;
+      z-index: 50;
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .wt-status-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 11px 16px;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.85);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .wt-status-opt:hover { background: rgba(255,255,255,0.08); }
+    /* ── Contact search ── */
+    .wt-contact-search {
+      width: 100%;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.06);
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.85);
+      font-size: 0.82rem;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .wt-contact-search::placeholder { color: rgba(255,255,255,0.3); }
+    /* ── Status dot variants ── */
+    .wt-contact-dot.away { background: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.25); }
+    .wt-contact-dot.dnd  { background: #ef4444; box-shadow: 0 0 0 2px rgba(239,68,68,0.25); }
   </style>
 </head>
 <body>
@@ -138,6 +190,13 @@
     <div class="wt-online-bar">
       <span class="wt-online-dot"></span>
       <span id="chOnlineText">Loading…</span>
+      <button id="chStatusBtn" class="wt-status-btn" title="Set your status">🟢</button>
+    </div>
+    <!-- Status popup -->
+    <div id="chStatusPop" class="wt-status-pop" style="display:none;">
+      <button class="wt-status-opt" data-s="available">🟢 Available</button>
+      <button class="wt-status-opt" data-s="away">🟡 Away</button>
+      <button class="wt-status-opt" data-s="dnd">🔴 Do Not Disturb</button>
     </div>
 
     <!-- Channel / contacts selector -->

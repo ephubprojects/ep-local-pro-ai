@@ -88,6 +88,9 @@ let chLastSpeakerId  = null;
 let chMemberList     = [];
 let chContactsOpen   = false;
 let orgIsOnline      = false;
+let chMyStatus       = 'available'; // 'available' | 'away' | 'dnd'
+let chContactSearch  = '';
+let orgStatus        = 'available';
 
 // ── DOM ──────────────────────────────────────────────────────
 const $loading    = document.getElementById('chLoading');
@@ -168,6 +171,7 @@ async function init() {
 
     showScreen('main');
     initAttachments();
+    initStatusBtn();
 
     loadOnlineList();
     setInterval(loadOnlineList, 30_000);
@@ -717,10 +721,22 @@ async function loadContacts() {
           memberId: d.id,
           code:     m.code,
           name:     m.name || 'User',
+          phone:    m.phone || '',
           role:     m.role || 'Member',
-          online:   !!(m.hubOnline && (now - ls) < twoMin)
+          online:   !!(m.hubOnline && (now - ls) < twoMin),
+          status:   m.status || 'available'
         };
       });
+
+    // Load organizer status
+    const cd = (await getDoc(doc(db, 'hub_channels', channelId))).data() || {};
+    orgStatus = cd.orgStatus || 'available';
+    // Load my own status if I'm a member
+    if (identity?.memberId) {
+      const myDoc = (await getDoc(doc(db, 'hub_members', identity.memberId))).data() || {};
+      chMyStatus = myDoc.status || 'available';
+      _updateStatusBtn();
+    }
     renderContacts();
   } catch {}
 }
@@ -734,46 +750,112 @@ function renderContacts() {
     chSelectedTarget = null;
   }
 
-  const mk = (isActive, isSelected, icon, name, role, online, code) => {
+  // ── Search input ──
+  const searchEl = document.createElement('input');
+  searchEl.type        = 'search';
+  searchEl.className   = 'wt-contact-search';
+  searchEl.placeholder = '🔍 Search by name or phone…';
+  searchEl.value       = chContactSearch;
+  searchEl.addEventListener('input', e => {
+    chContactSearch = e.target.value.toLowerCase();
+    renderContacts();
+  });
+  list.appendChild(searchEl);
+
+  const statusDotClass = (online, status) => {
+    if (!online) return '';
+    return status === 'away' ? 'online away' : status === 'dnd' ? 'online dnd' : 'online';
+  };
+
+  const mk = (isActive, isSelected, icon, name, role, online, code, phone, status) => {
+    const q = chContactSearch;
+    if (q && code !== null) {
+      const haystack = (name + ' ' + (phone || '')).toLowerCase();
+      if (!haystack.includes(q)) return null;
+    }
     const btn = document.createElement('button');
     btn.className = 'wt-contact-item'
       + (isSelected ? ' selected' : '')
       + (isActive   ? ' activity' : '');
+    const sub = phone
+      ? `<span class="wt-contact-role">${role} · ${phone}</span>`
+      : `<span class="wt-contact-role">${role}</span>`;
     btn.innerHTML = icon
       ? `<span class="wt-contact-icon">${icon}</span>
          <span class="wt-contact-info"><span class="wt-contact-name">${name}</span></span>
          ${isActive ? '<span class="wt-contact-badge">🔊</span>' : ''}`
-      : `<span class="wt-contact-dot ${online ? 'online' : ''}"></span>
+      : `<span class="wt-contact-dot ${statusDotClass(online, status)}"></span>
          <span class="wt-contact-info">
            <span class="wt-contact-name">${name}</span>
-           <span class="wt-contact-role">${role}</span>
+           ${sub}
          </span>
          ${isActive ? '<span class="wt-contact-badge">🔊</span>' : ''}`;
     btn.addEventListener('click', () => selectTarget(code));
     return btn;
   };
 
-  list.appendChild(mk(false, chSelectedTarget === null, '📡', 'All Users', '', false, null));
+  list.appendChild(mk(false, chSelectedTarget === null, '📡', 'All Users', '', false, null, '', 'available'));
   if (identity?.from !== 'org') {
-    list.appendChild(mk(
-      chLastSpeakerId === 'org',
-      chSelectedTarget === 'org',
-      null, 'Organizer', 'Channel Organizer', orgIsOnline, 'org'
-    ));
+    const orgBtn = mk(
+      chLastSpeakerId === 'org', chSelectedTarget === 'org',
+      null, 'Organizer', 'Channel Organizer', orgIsOnline, 'org', '', orgStatus
+    );
+    if (orgBtn) list.appendChild(orgBtn);
   }
-  chMemberList.forEach(m =>
-    list.appendChild(mk(chLastSpeakerId === m.code, chSelectedTarget === m.code, null, m.name, m.role, m.online, m.code))
-  );
+  chMemberList.forEach(m => {
+    const btn = mk(chLastSpeakerId === m.code, chSelectedTarget === m.code, null, m.name, m.role, m.online, m.code, m.phone || '', m.status || 'available');
+    if (btn) list.appendChild(btn);
+  });
 
   updateContactsToggle();
+  // Keep focus on search after re-render
+  if (chContactSearch) {
+    const s = list.querySelector('.wt-contact-search');
+    if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+  }
 }
 
 function selectTarget(code) {
   chSelectedTarget = code;
   chContactsOpen   = false;
+  chContactSearch  = '';
   document.getElementById('chContacts')?.classList.remove('open');
   renderContacts();
   if (!isRecording) updatePttHint();
+}
+
+function _updateStatusBtn() {
+  const btn = document.getElementById('chStatusBtn');
+  if (!btn) return;
+  btn.textContent = chMyStatus === 'away' ? '🟡' : chMyStatus === 'dnd' ? '🔴' : '🟢';
+  btn.title = chMyStatus === 'away' ? 'Away' : chMyStatus === 'dnd' ? 'Do Not Disturb' : 'Available';
+}
+
+async function setMyStatus(status) {
+  chMyStatus = status;
+  _updateStatusBtn();
+  document.getElementById('chStatusPop').style.display = 'none';
+  try {
+    if (identity?.memberId) {
+      await updateDoc(doc(db, 'hub_members', identity.memberId), { status });
+    } else if (identity?.from === 'org') {
+      await updateDoc(doc(db, 'hub_channels', channelId), { orgStatus: status });
+    }
+  } catch (e) { console.warn('setMyStatus error:', e); }
+}
+
+function initStatusBtn() {
+  const btn = document.getElementById('chStatusBtn');
+  const pop = document.getElementById('chStatusPop');
+  if (!btn || !pop) return;
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    pop.style.display = pop.style.display === 'none' ? 'block' : 'none';
+  });
+  pop.querySelectorAll('.wt-status-opt').forEach(opt => {
+    opt.addEventListener('click', () => setMyStatus(opt.dataset.s));
+  });
+  document.addEventListener('click', () => { pop.style.display = 'none'; }, { capture: true, passive: true });
 }
 
 function toggleContacts() {
