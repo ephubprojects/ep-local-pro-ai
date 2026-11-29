@@ -680,6 +680,22 @@
   </div>
 </div>
 
-<script type="module" src="/js/channel.js?v=8"></script>
+<script>
+  /* Inline timeout — runs even if Firebase ES modules hang on iOS PWA */
+  (function() {
+    var t = setTimeout(function() {
+      var el = document.getElementById('chLoading');
+      if (!el || el.classList.contains('hidden')) return;
+      var p = el.querySelector('p');
+      if (p) p.innerHTML = 'Connection is slow.<br>'
+        + '<button onclick="location.reload()" '
+        + 'style="margin-top:14px;padding:11px 28px;background:#2563eb;color:#fff;'
+        + 'border:none;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:600;">'
+        + '🔄 Retry</button>';
+    }, 12000);
+    window._chLoadTimeout = t;
+  })();
+</script>
+<script type="module" src="/js/channel.js?v=9"></script>
 </body>
 </html>

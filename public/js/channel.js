@@ -127,16 +127,10 @@ async function init() {
     return showError('Missing Parameters', 'The link you followed is incomplete. Ask your organizer for a new link.');
   }
 
-  const _loadTimeout = setTimeout(() => {
-    const p = $loading?.querySelector('p');
-    if (p && !$loading?.classList.contains('hidden')) {
-      p.innerHTML = `Connection is slow.<br><button onclick="location.reload()"
-        style="margin-top:14px;padding:11px 28px;background:#2563eb;color:#fff;
-               border:none;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:600;">
-        🔄 Retry
-      </button>`;
-    }
-  }, 10_000);
+  // The inline <script> in channel.html already set window._chLoadTimeout.
+  // We just need to clear it on success/error so the message doesn't appear
+  // after a fast load.
+  const _loadTimeout = window._chLoadTimeout ?? null;
 
   try {
     const channelSnap = await getDoc(doc(db, 'hub_channels', channelId));
