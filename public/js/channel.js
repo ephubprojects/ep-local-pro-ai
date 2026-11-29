@@ -1117,14 +1117,19 @@ async function sendChPush(fromName, to) {
       }
     });
     if (!items.length) return;
+
+    const isDirect = !!to;
     fetch('/.netlify/functions/send-wt-push', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({
         items,
-        title: '📡 EP HUB Channel',
-        body:  `${fromName} sent a voice message — tap to listen`,
-        tag:   'ch-call'
+        direct: isDirect,
+        title:  isDirect ? `🎯 Mensaje Directo — ${fromName}` : '📡 EP HUB Channel',
+        body:   isDirect
+          ? `${fromName} te envió un mensaje de voz directo — toca para escuchar`
+          : `${fromName} sent a voice message — tap to listen`,
+        tag:    isDirect ? 'ch-direct' : 'ch-call'
       })
     }).catch(() => {});
   } catch {}
@@ -1343,5 +1348,7 @@ document.addEventListener('visibilitychange', () => {
     // Re-activate both audio systems after returning from background
     $chRxAudio.play().catch(() => {});
     if (rxAudioCtx && rxAudioCtx.state === 'suspended') rxAudioCtx.resume().catch(() => {});
+    // Refresh push subscription so it stays valid after a long background period
+    subscribePush();
   }
 });

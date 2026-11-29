@@ -20,14 +20,22 @@ exports.handler = async (event) => {
   try { body = JSON.parse(event.body || '{}'); }
   catch { return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
 
-  // items: [{ subscription: {...}, url: '...' }]
-  const { items = [], title = '📻 Staff Radio', body: notifBody = 'New voice message', tag = 'wt-call' } = body;
+  const {
+    items    = [],
+    title    = '📡 EP HUB Channel',
+    body: notifBody = 'New voice message',
+    tag      = 'ch-call',
+    direct   = false
+  } = body;
 
   if (!items.length) return { statusCode: 200, headers: CORS, body: JSON.stringify({ sent: 0 }) };
 
   const results = await Promise.allSettled(
     items.map(({ subscription, url }) =>
-      webpush.sendNotification(subscription, JSON.stringify({ title, body: notifBody, url: url || '/', tag }))
+      webpush.sendNotification(
+        subscription,
+        JSON.stringify({ title, body: notifBody, url: url || '/', tag, direct })
+      )
     )
   );
 

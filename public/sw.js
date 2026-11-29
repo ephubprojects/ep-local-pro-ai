@@ -1,5 +1,5 @@
 /* EP Local Pro AI — Service Worker
-   Handles background push notifications for Staff Radio. */
+   Handles background push notifications for EP HUB Channel. */
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(clients.claim()));
@@ -8,36 +8,47 @@ self.addEventListener('push', event => {
   if (!event.data) return;
   let payload;
   try { payload = event.data.json(); }
-  catch { payload = { title: '📻 Staff Radio', body: event.data.text() }; }
+  catch { payload = { title: '📡 EP HUB Channel', body: event.data.text() }; }
 
   const {
-    title = '📻 Staff Radio',
-    body  = 'New voice message',
-    url   = '/',
-    tag   = 'wt-call'
+    title  = '📡 EP HUB Channel',
+    body   = 'New voice message',
+    url    = '/',
+    tag    = 'ch-call',
+    direct = false
   } = payload;
 
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      tag,
-      renotify:            true,
-      requireInteraction:  true,
-      vibrate:             [300, 100, 300, 100, 300],
-      data:                { url }
-    })
-  );
+  const options = {
+    body,
+    tag,
+    renotify:           true,
+    requireInteraction: true,
+    // Stronger vibrate for direct messages
+    vibrate: direct
+      ? [500, 100, 500, 100, 500, 100, 500]
+      : [300, 100, 300, 100, 300],
+    data: { url }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = event.notification.data?.url || '/';
+  const targetUrl = event.notification.data?.url || '/';
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-      for (const c of list) {
-        if ('focus' in c) { c.focus(); return; }
-      }
-      return clients.openWindow(url);
+      // Find the specific channel window (match on path + query string)
+      const target = new URL(targetUrl, self.location.origin);
+      const match  = list.find(c => {
+        try {
+          const cu = new URL(c.url);
+          return cu.pathname === target.pathname && cu.search === target.search;
+        } catch { return false; }
+      });
+      if (match) return match.focus();
+      return clients.openWindow(targetUrl);
     })
   );
 });
