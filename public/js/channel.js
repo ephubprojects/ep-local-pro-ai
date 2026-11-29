@@ -127,9 +127,21 @@ async function init() {
     return showError('Missing Parameters', 'The link you followed is incomplete. Ask your organizer for a new link.');
   }
 
+  const _loadTimeout = setTimeout(() => {
+    const p = $loading?.querySelector('p');
+    if (p && !$loading?.classList.contains('hidden')) {
+      p.innerHTML = `Connection is slow.<br><button onclick="location.reload()"
+        style="margin-top:14px;padding:11px 28px;background:#2563eb;color:#fff;
+               border:none;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:600;">
+        🔄 Retry
+      </button>`;
+    }
+  }, 10_000);
+
   try {
     const channelSnap = await getDoc(doc(db, 'hub_channels', channelId));
     if (!channelSnap.exists()) {
+      clearTimeout(_loadTimeout);
       return showError('Invalid Link', 'Channel not found. Ask your organizer for a new link.');
     }
     const channelData = channelSnap.data();
@@ -175,6 +187,7 @@ async function init() {
       heartbeat = setInterval(markMemberOnline, 30_000);
     }
 
+    clearTimeout(_loadTimeout);
     document.getElementById('chChannelName').textContent = channelName;
     document.getElementById('chRole').textContent        = identity.role;
     document.getElementById('chNameBadge').textContent   = identity.name;
@@ -195,6 +208,7 @@ async function init() {
       ?.addEventListener('click', toggleContacts);
 
   } catch (err) {
+    clearTimeout(_loadTimeout);
     console.error('channel init error:', err);
     showError('Connection Error', 'Failed to connect. Check your internet connection and try again.');
   }
@@ -1112,9 +1126,15 @@ async function sendChPush(fromName, to) {
     const items = [];
     snap.forEach(d => {
       const data = d.data();
-      if (data.identity !== identity?.from && data.subscription) {
-        items.push({ subscription: data.subscription, url: data.url || '/' });
+      if (data.identity === identity?.from || !data.subscription) return;
+      // Skip recipients who set themselves as Do Not Disturb
+      if (data.identity === 'org') {
+        if (orgStatus === 'dnd') return;
+      } else {
+        const mem = chMemberList.find(m => m.code === data.identity);
+        if (mem?.status === 'dnd') return;
       }
+      items.push({ subscription: data.subscription, url: data.url || '/' });
     });
     if (!items.length) return;
 
