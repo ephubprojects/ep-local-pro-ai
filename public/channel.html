@@ -364,14 +364,17 @@
       position: fixed; inset: 0; z-index: 200;
       background: rgba(0,0,0,0.78);
       backdrop-filter: blur(5px);
-      display: flex; align-items: flex-end;
+      display: flex; align-items: flex-end; justify-content: center;
     }
     .ch-reg-overlay.hidden { display: none; }
+    /* Both reg states use .hidden — must be declared explicitly */
+    #chRegLockState.hidden { display: none; }
+    #chRegInfoState.hidden { display: none; }
     .ch-reg-panel {
       background: linear-gradient(175deg, #0f172a 0%, #0a0f1e 100%);
       border-radius: 24px 24px 0 0;
       border-top: 2px solid rgba(99,102,241,0.5);
-      width: 100%; max-height: 92vh;
+      width: 100%; max-width: 480px; max-height: 92vh;
       overflow-y: auto; -webkit-overflow-scrolling: touch;
       padding: 16px 16px 32px; box-sizing: border-box;
       box-shadow: 0 -8px 50px rgba(0,0,0,0.6);
