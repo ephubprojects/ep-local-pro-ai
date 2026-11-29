@@ -1,0 +1,11 @@
+{
+  "name": "EP HUB Channel",
+  "short_name": "EP HUB",
+  "description": "EP HUB Group Voice Channel",
+  "start_url": "/channel",
+  "scope": "/channel",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0d1a",
+  "theme_color": "#0d0d1a"
+}
