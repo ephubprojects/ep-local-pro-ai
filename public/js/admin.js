@@ -6382,7 +6382,7 @@ function loadAdminRewardCards() {
   _rcLoadAllCards();
 }
 
-// ── Card HTML renderer (shared by admin and print windows) ──
+// ── Card HTML renderer ──
 function _rcRenderCardHTML(card) {
   const name       = card.memberName    || 'Member Name';
   const memberId   = card.memberId      || '——————';
@@ -6392,75 +6392,102 @@ function _rcRenderCardHTML(card) {
     : (card.validThru || card.validFrom || '——');
   const discount   = card.discountPercent || 10;
   const qrData     = encodeURIComponent(card.assignedUsername || memberId);
-  const qrUrl      = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${qrData}&bgcolor=080f32&color=ffffff&margin=4`;
+  const qrUrl      = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${qrData}&bgcolor=0a1255&color=ffffff&margin=6`;
   const initials   = name.split(' ').map(w => w[0] || '').join('').substring(0, 2).toUpperCase() || 'M';
   const photoInner = card.photoUrl
     ? `<img src="${card.photoUrl}" alt="Member" style="width:100%;height:100%;object-fit:cover;" />`
-    : `<span style="font-size:1.5rem;font-weight:800;color:#fff;">${initials}</span>`;
-  const typeDot    = { Gold:'#f59e0b', Platinum:'#a78bfa', Silver:'#94a3b8', Bronze:'#d97706', Standard:'#3b82f6' }[memberType] || '#f59e0b';
+    : `<span style="font-size:1.6rem;font-weight:800;color:#1a237e;">${initials}</span>`;
 
   return `<div style="
-    width:580px;height:340px;border-radius:18px;position:relative;overflow:hidden;
-    background:linear-gradient(135deg,#0d1b4b 0%,#1a3a7a 38%,#dbeafe 62%,#fff7ed 80%,#fed7aa 100%);
+    width:580px;height:365px;border-radius:18px;position:relative;overflow:hidden;
+    background:linear-gradient(130deg,#5ba7e0 0%,#9dcef0 20%,#d6ecf9 38%,#ffffff 50%,#fde8b5 70%,#f5a020 88%,#e8880a 100%);
     box-shadow:0 8px 32px rgba(0,0,0,.35);font-family:'Segoe UI',system-ui,sans-serif;">
-    <div style="position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none;opacity:.05;">
-      <div style="position:absolute;white-space:nowrap;font-size:46px;font-weight:900;color:#fff;
-        letter-spacing:.3em;transform:rotate(-35deg);top:-30px;left:-80px;line-height:2.2;">
-        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB<br/>
-        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB<br/>
-        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB
+
+    <!-- Watermark -->
+    <div style="position:absolute;top:50%;left:42%;transform:translate(-50%,-50%) rotate(-18deg);pointer-events:none;z-index:1;white-space:nowrap;">
+      <span style="font-size:88px;font-weight:900;color:rgba(255,255,255,0.38);letter-spacing:.15em;">EP HUB</span>
+    </div>
+
+    <!-- TOP: Title block -->
+    <div style="position:absolute;top:14px;left:18px;right:108px;z-index:2;">
+      <div style="font-size:1.65rem;font-weight:900;color:#cc0000;letter-spacing:.03em;text-transform:uppercase;line-height:1;text-shadow:1px 1px 2px rgba(0,0,0,.1);">EP REWARDS CLUB</div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:7px;">
+        <div style="flex:1;height:1.5px;background:#1a237e;"></div>
+        <span style="font-size:.64rem;font-weight:900;color:#1a237e;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;">MEMBER CARD</span>
+        <div style="flex:1;height:1.5px;background:#1a237e;"></div>
       </div>
     </div>
-    <div style="position:absolute;left:0;top:0;bottom:0;width:56%;
-      display:flex;flex-direction:column;padding:22px 20px 76px;z-index:2;">
-      <div style="font-size:1.05rem;font-weight:900;color:#ef4444;letter-spacing:.05em;text-transform:uppercase;">EP REWARDS CLUB</div>
-      <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.2em;text-transform:uppercase;margin-top:3px;">MEMBER CARD</div>
-      <div style="width:36px;height:2px;background:rgba(255,255,255,.3);margin:10px 0;"></div>
-      <div style="display:flex;flex-direction:column;gap:9px;">
-        <div>
-          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member</div>
-          <div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;">${name}</div>
-        </div>
-        <div>
-          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member ID</div>
-          <div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;letter-spacing:.08em;">${memberId}</div>
-        </div>
-        <div>
-          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member Type</div>
-          <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
-            <span style="font-size:.88rem;font-weight:700;color:#fff;">${memberType}</span>
-            <span style="width:8px;height:8px;border-radius:50%;background:${typeDot};display:inline-block;flex-shrink:0;"></span>
-          </div>
-        </div>
-        <div>
-          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Valid Thru</div>
-          <div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;">${validLine}</div>
-        </div>
-      </div>
-    </div>
-    <div style="position:absolute;right:0;top:0;bottom:0;width:44%;
-      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:70px;z-index:2;">
-      <div style="width:90px;height:90px;border-radius:50%;border:3.5px solid #f97316;overflow:hidden;
-        display:flex;align-items:center;justify-content:center;background:#1a3a7a;flex-shrink:0;">
+
+    <!-- TOP RIGHT: Member photo -->
+    <div style="position:absolute;top:12px;right:14px;z-index:3;">
+      <div style="width:84px;height:84px;border-radius:50%;border:3px solid #f5a020;overflow:hidden;
+        display:flex;align-items:center;justify-content:center;background:#cce4f6;
+        box-shadow:0 2px 12px rgba(0,0,0,.22);">
         ${photoInner}
       </div>
-      <div style="text-align:center;">
-        <div style="font-size:1.1rem;font-weight:900;color:#0f172a;letter-spacing:.08em;">EP HUB</div>
-        <div style="font-size:.5rem;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase;">EP LOCAL PRO AI</div>
+    </div>
+
+    <!-- LEFT: Info rows -->
+    <div style="position:absolute;left:18px;top:92px;bottom:98px;width:51%;
+      display:flex;flex-direction:column;justify-content:center;gap:11px;z-index:2;">
+      <div style="display:flex;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">MEMBER:</span>
+        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${name}</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">MEMBER ID:</span>
+        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${memberId}</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">MEMBER TYPE:</span>
+        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${memberType}</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">VALID THRU:</span>
+        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${validLine}</span>
       </div>
     </div>
-    <div style="position:absolute;left:0;right:0;bottom:0;height:68px;
-      background:rgba(8,15,50,.9);display:flex;align-items:center;padding:0 18px;gap:10px;z-index:3;">
-      <div style="font-size:1.6rem;font-weight:900;color:#fbbf24;line-height:1;">${discount}%</div>
-      <div style="flex:1;">
-        <div style="font-size:.7rem;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.05em;">DISCOUNT</div>
-        <div style="font-size:.55rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;">Exclusive Member Benefit</div>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
-        <img src="${qrUrl}" alt="QR" style="width:48px;height:48px;border-radius:3px;background:#fff;" />
-        <span style="font-size:.45rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.06em;">Verify user</span>
+
+    <!-- RIGHT: EP HUB Logo + binary deco -->
+    <div style="position:absolute;right:0;top:100px;bottom:98px;width:48%;
+      display:flex;align-items:center;justify-content:center;z-index:2;padding:0 8px;position:absolute;">
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
+        <!-- binary decorations -->
+        <span style="position:absolute;top:0;left:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">10110<br/>01001</span>
+        <span style="position:absolute;top:0;right:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">11001<br/>10110</span>
+        <span style="position:absolute;bottom:0;left:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">01011<br/>10101</span>
+        <span style="position:absolute;bottom:0;right:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">10101<br/>01011</span>
+        <!-- Logo -->
+        <img src="https://ephub.ai/logo.png" alt="EP HUB"
+          style="max-width:190px;max-height:130px;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.18));"
+          onerror="this.outerHTML='<div style=&quot;text-align:center;&quot;><div style=&quot;font-size:1.4rem;font-weight:900;color:#1a237e;&quot;>EP HUB</div><div style=&quot;font-size:.5rem;color:#64748b;letter-spacing:.1em;&quot;>EMPOWERING YOUR DIGITAL GROWTH</div></div>'" />
       </div>
     </div>
+
+    <!-- BOTTOM: Discount banner + QR -->
+    <div style="position:absolute;left:0;right:0;bottom:0;height:98px;z-index:3;
+      display:flex;align-items:center;padding:0 14px;gap:10px;">
+      <!-- Rounded navy pill -->
+      <div style="flex:1;background:linear-gradient(135deg,#0a1255 0%,#1a2f99 100%);border-radius:40px;
+        padding:9px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:74px;
+        justify-content:center;box-shadow:0 3px 16px rgba(10,18,85,.4);">
+        <div style="font-size:.82rem;font-weight:700;color:#fff;line-height:1.3;">
+          Enjoy up to <span style="font-size:1.35rem;font-weight:900;color:#ffd700;">${discount}% Discount</span>
+        </div>
+        <div style="font-size:.64rem;color:rgba(255,255,255,.75);margin-top:1px;">on all our network services</div>
+        <div style="background:#ffd700;border-radius:20px;padding:2px 14px;margin-top:5px;display:inline-block;">
+          <span style="font-size:.56rem;font-weight:900;color:#1a237e;letter-spacing:.08em;">— EP REWARDS CLUB —</span>
+        </div>
+      </div>
+      <!-- QR code -->
+      <div style="flex-shrink:0;">
+        <div style="background:#0a1255;border-radius:10px;padding:5px 7px 5px;">
+          <div style="font-size:.52rem;font-weight:800;color:#fff;text-align:center;margin-bottom:3px;letter-spacing:.04em;">Verify user</div>
+          <img src="${qrUrl}" alt="QR" style="width:64px;height:64px;border-radius:4px;display:block;background:#fff;" />
+        </div>
+      </div>
+    </div>
+
   </div>`;
 }
 
@@ -6487,7 +6514,7 @@ window._rcUpdatePreview = function() {
     const avail = container.clientWidth || 320;
     const s = Math.min(1, avail / 580);
     wrap.style.transform       = `scale(${s})`;
-    wrap.style.marginBottom    = `${-(340 * (1 - s))}px`;
+    wrap.style.marginBottom    = `${-(365 * (1 - s))}px`;
     wrap.style.transformOrigin = 'top center';
   }
 };
@@ -6738,7 +6765,7 @@ window._rcLoadAllCards = async function() {
         const avail = scaleWrap.clientWidth || 280;
         const s = Math.min(1, avail / 580);
         inner.style.transform    = `scale(${s})`;
-        inner.style.marginBottom = `${-(340 * (1 - s))}px`;
+        inner.style.marginBottom = `${-(365 * (1 - s))}px`;
       });
 
       const info = document.createElement('div');
