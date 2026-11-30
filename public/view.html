@@ -454,7 +454,9 @@
             if (e.key === 'Escape') { const el = fdoc.getElementById('ep-lb'); if (el) el.style.display = 'none'; }
           });
         }
-        fdoc.querySelectorAll('img[data-ep-photo]').forEach(img => {
+        // Match by data-ep-photo (new docs) OR by object-fit:cover style (old docs)
+        // Logo uses object-fit:contain so it won't be matched
+        fdoc.querySelectorAll('img[data-ep-photo], img[style*="object-fit:cover"]').forEach(img => {
           if (img.dataset.lbWired) return;
           img.dataset.lbWired = '1';
           img.style.cursor = 'zoom-in';

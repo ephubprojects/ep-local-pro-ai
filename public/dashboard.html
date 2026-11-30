@@ -1831,6 +1831,38 @@
             oninput="window._dashDocUpdatePreview()" style="resize:vertical;width:100%"></textarea>
         </div>
 
+        <!-- Before & After Photos (estimate + invoice only) -->
+        <div class="doc-form-section" id="docPhotosSection">
+          <div class="doc-fsec-title">📸 Before &amp; After Photos</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin-bottom:6px;">Before</div>
+              <label style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:6px;cursor:pointer;font-size:0.78rem;color:#475569;">
+                <span>+ Add</span><input type="file" id="docBeforePhotoInput" accept="image/*" multiple style="display:none;" />
+              </label>
+              <div id="docBeforePhotoGrid" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+            </div>
+            <div>
+              <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin-bottom:6px;">After</div>
+              <label style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:6px;cursor:pointer;font-size:0.78rem;color:#475569;">
+                <span>+ Add</span><input type="file" id="docAfterPhotoInput" accept="image/*" multiple style="display:none;" />
+              </label>
+              <div id="docAfterPhotoGrid" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommendation -->
+        <div class="doc-form-section">
+          <div class="doc-fsec-title" style="display:flex;justify-content:space-between;align-items:center">
+            <span>💡 <span data-en="Recommendation" data-es="Recomendación">Recommendation</span></span>
+            <button class="doc-voice-btn" onclick="window._dashDocVoiceField('docRecommendation')" title="Voice input">🎤</button>
+          </div>
+          <textarea id="docRecommendation" class="doc-input" rows="2"
+            placeholder="Optional: add a recommendation for the customer (e.g. suggested follow-up work, maintenance tips)…"
+            oninput="window._dashDocUpdatePreview()" style="resize:vertical;width:100%"></textarea>
+        </div>
+
         <!-- Terms & Conditions -->
         <div class="doc-form-section" id="docTCFormSection">
           <div class="doc-fsec-title" style="display:flex;justify-content:space-between;align-items:center">

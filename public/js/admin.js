@@ -4081,7 +4081,9 @@ function _injectDocPhotoLightbox(frame) {
 
   try {
     const fdoc = frame.contentDocument;
-    fdoc.querySelectorAll('img[data-ep-photo]').forEach(img => {
+    fdoc.querySelectorAll('img[data-ep-photo], img[style*="object-fit:cover"]').forEach(img => {
+      if (img.dataset.lbWired) return;
+      img.dataset.lbWired = '1';
       img.style.cursor = 'zoom-in';
       img.addEventListener('click', e => {
         e.stopPropagation();
