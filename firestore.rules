@@ -198,6 +198,31 @@ service cloud.firestore {
              .hasOnly(['sent', 'sentAt']);
     }
 
+    // ── Reward Cards ─────────────────────────────────────────────────────
+    match /reward_cards/{cardId} {
+      // Admin manages all; assigned user can read their own card
+      allow read: if isAdmin()
+        || (isAuth() && resource.data.assignedUserId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ── Reward Card Requests ──────────────────────────────────────────────
+    match /reward_requests/{reqId} {
+      allow read: if isAdmin()
+        || (isAuth() && resource.data.requesterUid == request.auth.uid);
+      allow create: if isAuth()
+        && request.resource.data.requesterUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // ── Special Memories ─────────────────────────────────────────────────
+    match /hub_memories/{memId} {
+      allow read: if true;  // public — memories page is unauthenticated
+      allow create: if isAuth();
+      allow update, delete: if isAdmin()
+        || (isAuth() && resource.data.ownerId == request.auth.uid);
+    }
+
     // ── Google My Business setup requests ────────────────────────────────
     match /gmb_requests/{reqId} {
       allow read: if isAdmin() || (isAuth() && resource.data.uid == request.auth.uid);
