@@ -553,7 +553,7 @@ async function loadUserRewardCard() {
           const avail = wrap.clientWidth - 32;
           const s = Math.min(1, avail / 580);
           renderEl.style.transform    = `scale(${s})`;
-          renderEl.style.marginBottom = `${-(365 * (1 - s))}px`;
+          renderEl.style.marginBottom = `${-(390 * (1 - s))}px`;
           renderEl.style.transformOrigin = 'top center';
         }
       }
@@ -606,81 +606,127 @@ function _udRenderCardHTML(card) {
     : (card.validThru || card.validFrom || '——');
   const discount   = card.discountPercent || 10;
   const qrData     = encodeURIComponent(card.assignedUsername || memberId);
-  const qrUrl      = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${qrData}&bgcolor=0a1255&color=ffffff&margin=6`;
+  const qrUrl      = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${qrData}&bgcolor=06093d&color=ffffff&margin=8`;
   const initials   = name.split(' ').map(w => w[0] || '').join('').substring(0, 2).toUpperCase() || 'M';
   const photoInner = card.photoUrl
     ? `<img src="${card.photoUrl}" alt="Member" style="width:100%;height:100%;object-fit:cover;" />`
     : `<span style="font-size:1.6rem;font-weight:800;color:#1a237e;">${initials}</span>`;
 
-  return `<div style="
-    width:580px;height:365px;border-radius:18px;position:relative;overflow:hidden;
-    background:linear-gradient(130deg,#5ba7e0 0%,#9dcef0 20%,#d6ecf9 38%,#ffffff 50%,#fde8b5 70%,#f5a020 88%,#e8880a 100%);
-    box-shadow:0 8px 32px rgba(0,0,0,.35);font-family:'Segoe UI',system-ui,sans-serif;">
-    <div style="position:absolute;top:50%;left:42%;transform:translate(-50%,-50%) rotate(-18deg);pointer-events:none;z-index:1;white-space:nowrap;">
-      <span style="font-size:88px;font-weight:900;color:rgba(255,255,255,0.38);letter-spacing:.15em;">EP HUB</span>
+  return `<style>@keyframes ep-rc-sheen{0%{left:-120%}60%{left:160%}100%{left:160%}}</style>
+  <div style="
+    width:580px;height:390px;border-radius:22px;position:relative;overflow:hidden;
+    background:linear-gradient(130deg,#1255b8 0%,#3a9fd6 16%,#8ecff5 30%,#ddf0ff 44%,#ffffff 52%,#fde8b0 66%,#f8a020 82%,#e06800 100%);
+    box-shadow:0 16px 48px rgba(0,0,0,.5),0 2px 0 rgba(255,255,255,.35) inset;
+    font-family:'Segoe UI',system-ui,sans-serif;">
+    <div style="position:absolute;top:0;left:0;right:0;height:52%;z-index:1;pointer-events:none;
+      background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,transparent 100%);border-radius:22px 22px 0 0;"></div>
+    <div style="position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none;
+      background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.4) 50%,transparent 100%);
+      transform:skewX(-18deg);animation:ep-rc-sheen 4.5s ease-in-out 0.5s infinite;"></div>
+    <div style="position:absolute;top:46%;left:38%;transform:translate(-50%,-50%) rotate(-17deg);
+      pointer-events:none;z-index:1;white-space:nowrap;">
+      <span style="font-size:92px;font-weight:900;color:rgba(255,255,255,.28);letter-spacing:.12em;">EP HUB</span>
     </div>
-    <div style="position:absolute;top:14px;left:18px;right:108px;z-index:2;">
-      <div style="font-size:1.65rem;font-weight:900;color:#cc0000;letter-spacing:.03em;text-transform:uppercase;line-height:1;text-shadow:1px 1px 2px rgba(0,0,0,.1);">EP REWARDS CLUB</div>
-      <div style="display:flex;align-items:center;gap:7px;margin-top:7px;">
-        <div style="flex:1;height:1.5px;background:#1a237e;"></div>
-        <span style="font-size:.64rem;font-weight:900;color:#1a237e;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;">MEMBER CARD</span>
-        <div style="flex:1;height:1.5px;background:#1a237e;"></div>
-      </div>
-    </div>
-    <div style="position:absolute;top:12px;right:14px;z-index:3;">
-      <div style="width:84px;height:84px;border-radius:50%;border:3px solid #f5a020;overflow:hidden;
-        display:flex;align-items:center;justify-content:center;background:#cce4f6;box-shadow:0 2px 12px rgba(0,0,0,.22);">
-        ${photoInner}
-      </div>
-    </div>
-    <div style="position:absolute;left:18px;top:92px;bottom:98px;width:51%;
-      display:flex;flex-direction:column;justify-content:center;gap:11px;z-index:2;">
-      <div style="display:flex;gap:4px;align-items:center;">
-        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">MEMBER:</span>
-        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${name}</span>
-      </div>
-      <div style="display:flex;gap:4px;align-items:center;">
-        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">MEMBER ID:</span>
-        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${memberId}</span>
-      </div>
-      <div style="display:flex;gap:4px;align-items:center;">
-        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">MEMBER TYPE:</span>
-        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${memberType}</span>
-      </div>
-      <div style="display:flex;gap:4px;align-items:center;">
-        <span style="font-size:.72rem;font-weight:900;color:#1a237e;width:102px;flex-shrink:0;text-transform:uppercase;">VALID THRU:</span>
-        <span style="font-size:.85rem;font-weight:600;color:#0d1b4b;">${validLine}</span>
-      </div>
-    </div>
-    <div style="position:absolute;right:0;top:100px;bottom:98px;width:48%;
-      display:flex;align-items:center;justify-content:center;z-index:2;padding:0 8px;">
-      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
-        <span style="position:absolute;top:0;left:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">10110<br/>01001</span>
-        <span style="position:absolute;top:0;right:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">11001<br/>10110</span>
-        <span style="position:absolute;bottom:0;left:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">01011<br/>10101</span>
-        <span style="position:absolute;bottom:0;right:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">10101<br/>01011</span>
-        <img src="/assets/ep-hub-logo.png" alt="EP HUB"
-          style="max-width:190px;max-height:130px;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.18));"
-          onerror="this.outerHTML='<div style=&quot;text-align:center;&quot;><div style=&quot;font-size:1.4rem;font-weight:900;color:#1a237e;&quot;>EP HUB</div><div style=&quot;font-size:.5rem;color:#64748b;letter-spacing:.1em;&quot;>EMPOWERING YOUR DIGITAL GROWTH</div></div>'" />
-      </div>
-    </div>
-    <div style="position:absolute;left:0;right:0;bottom:0;height:98px;z-index:3;
-      display:flex;align-items:center;padding:0 14px;gap:10px;">
-      <div style="flex:1;background:linear-gradient(135deg,#0a1255 0%,#1a2f99 100%);border-radius:40px;
-        padding:9px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:74px;
-        justify-content:center;box-shadow:0 3px 16px rgba(10,18,85,.4);">
-        <div style="font-size:.82rem;font-weight:700;color:#fff;line-height:1.3;">
-          Enjoy up to <span style="font-size:1.35rem;font-weight:900;color:#ffd700;">${discount}% Discount</span>
+    <!-- HEADER -->
+    <div style="position:absolute;top:0;left:0;right:0;height:66px;z-index:3;
+      border-bottom:1.5px solid rgba(255,255,255,.35);
+      background:linear-gradient(90deg,rgba(18,85,184,.14) 0%,rgba(255,255,255,.04) 100%);
+      display:flex;align-items:center;padding:0 16px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:1.6rem;font-weight:900;color:#cc0000;letter-spacing:.03em;
+          text-transform:uppercase;line-height:1;text-shadow:1px 2px 5px rgba(0,0,0,.18);">EP REWARDS CLUB</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+          <div style="flex:1;height:1.5px;background:linear-gradient(90deg,transparent,#1a237e 70%);"></div>
+          <span style="font-size:.6rem;font-weight:900;color:#1a237e;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;">MEMBER CARD</span>
+          <div style="flex:1;height:1.5px;background:linear-gradient(90deg,#1a237e 30%,transparent);"></div>
         </div>
-        <div style="font-size:.64rem;color:rgba(255,255,255,.75);margin-top:1px;">on all our network services</div>
-        <div style="background:#ffd700;border-radius:20px;padding:2px 14px;margin-top:5px;display:inline-block;">
-          <span style="font-size:.56rem;font-weight:900;color:#1a237e;letter-spacing:.08em;">— EP REWARDS CLUB —</span>
+      </div>
+      <div style="margin-left:14px;flex-shrink:0;">
+        <div style="width:86px;height:86px;border-radius:50%;padding:3px;
+          background:conic-gradient(#f5a020 0%,#ffd700 25%,#f5a020 50%,#c87800 75%,#f5a020 100%);
+          box-shadow:0 0 18px rgba(245,160,32,.7),0 4px 12px rgba(0,0,0,.3);">
+          <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;border:2px solid #fff;
+            display:flex;align-items:center;justify-content:center;background:#cce4f6;">
+            ${photoInner}
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- CHIP -->
+    <div style="position:absolute;top:76px;left:18px;width:46px;height:34px;border-radius:6px;z-index:3;
+      background:linear-gradient(135deg,#c8a84b 0%,#f5d485 28%,#d4aa50 55%,#8b6914 100%);
+      box-shadow:0 3px 8px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.45);">
+      <div style="width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:5px;border-radius:6px;">
+        <div style="background:rgba(0,0,0,.22);border-radius:1px;"></div><div style="background:rgba(0,0,0,.22);border-radius:1px;"></div><div style="background:rgba(0,0,0,.22);border-radius:1px;"></div>
+        <div style="background:rgba(0,0,0,.22);border-radius:1px;grid-column:span 3;"></div>
+        <div style="background:rgba(0,0,0,.22);border-radius:1px;"></div><div style="background:rgba(0,0,0,.22);border-radius:1px;"></div><div style="background:rgba(0,0,0,.22);border-radius:1px;"></div>
+      </div>
+    </div>
+    <!-- INFO ROWS -->
+    <div style="position:absolute;left:18px;top:72px;bottom:102px;width:52%;
+      display:flex;flex-direction:column;justify-content:center;gap:9px;z-index:3;padding-top:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:linear-gradient(135deg,#1255b8,#1976d2);border-radius:7px;padding:3px 10px;min-width:96px;text-align:center;box-shadow:0 3px 8px rgba(18,85,184,.45),inset 0 1px 0 rgba(255,255,255,.2);">
+          <span style="font-size:.55rem;font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:.1em;">MEMBER</span></div>
+        <span style="font-size:.88rem;font-weight:700;color:#0d1b4b;text-shadow:0 1px 2px rgba(255,255,255,.6);">${name}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:linear-gradient(135deg,#1255b8,#1976d2);border-radius:7px;padding:3px 10px;min-width:96px;text-align:center;box-shadow:0 3px 8px rgba(18,85,184,.45),inset 0 1px 0 rgba(255,255,255,.2);">
+          <span style="font-size:.55rem;font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:.1em;">MEMBER ID</span></div>
+        <span style="font-size:.88rem;font-weight:700;color:#0d1b4b;text-shadow:0 1px 2px rgba(255,255,255,.6);">${memberId}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:linear-gradient(135deg,#1255b8,#1976d2);border-radius:7px;padding:3px 10px;min-width:96px;text-align:center;box-shadow:0 3px 8px rgba(18,85,184,.45),inset 0 1px 0 rgba(255,255,255,.2);">
+          <span style="font-size:.55rem;font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:.1em;">MEMBER TYPE</span></div>
+        <span style="font-size:.88rem;font-weight:700;color:#0d1b4b;text-shadow:0 1px 2px rgba(255,255,255,.6);">${memberType}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:linear-gradient(135deg,#1255b8,#1976d2);border-radius:7px;padding:3px 10px;min-width:96px;text-align:center;box-shadow:0 3px 8px rgba(18,85,184,.45),inset 0 1px 0 rgba(255,255,255,.2);">
+          <span style="font-size:.55rem;font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:.1em;">VALID THRU</span></div>
+        <span style="font-size:.88rem;font-weight:700;color:#0d1b4b;text-shadow:0 1px 2px rgba(255,255,255,.6);">${validLine}</span>
+      </div>
+    </div>
+    <!-- RIGHT: logo + binary -->
+    <div style="position:absolute;right:0;top:66px;bottom:102px;width:47%;z-index:3;
+      display:flex;align-items:center;justify-content:center;padding:0 8px;">
+      <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+        <span style="position:absolute;top:6px;left:6px;font-size:.44rem;font-weight:700;color:rgba(18,85,184,.45);line-height:1.5;text-align:center;">10110<br/>01001</span>
+        <span style="position:absolute;top:6px;right:6px;font-size:.44rem;font-weight:700;color:rgba(18,85,184,.45);line-height:1.5;text-align:center;">11001<br/>10110</span>
+        <span style="position:absolute;bottom:6px;left:6px;font-size:.44rem;font-weight:700;color:rgba(18,85,184,.45);line-height:1.5;text-align:center;">01011<br/>10101</span>
+        <span style="position:absolute;bottom:6px;right:6px;font-size:.44rem;font-weight:700;color:rgba(18,85,184,.45);line-height:1.5;text-align:center;">10101<br/>01011</span>
+        <img src="/assets/ep-hub-logo.png" alt="EP HUB"
+          style="max-width:198px;max-height:135px;object-fit:contain;
+            filter:drop-shadow(0 3px 10px rgba(0,0,0,.28)) drop-shadow(0 0 22px rgba(18,85,184,.25));"
+          onerror="this.outerHTML='<div style=&quot;text-align:center;&quot;><div style=&quot;font-size:1.4rem;font-weight:900;color:#1a237e;&quot;>EP HUB</div></div>'" />
+      </div>
+    </div>
+    <!-- BOTTOM -->
+    <div style="position:absolute;left:0;right:0;bottom:0;height:102px;z-index:4;
+      display:flex;align-items:center;padding:0 14px;gap:12px;">
+      <div style="flex:1;min-height:80px;border-radius:44px;
+        background:linear-gradient(135deg,#06093d 0%,#0d1b8e 45%,#1a35b5 100%);
+        display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:10px 22px;
+        box-shadow:0 6px 24px rgba(6,9,61,.6),inset 0 1px 0 rgba(255,255,255,.14);">
+        <div style="font-size:.84rem;font-weight:700;color:#fff;line-height:1.3;">
+          Enjoy up to
+          <span style="font-size:1.42rem;font-weight:900;color:#ffd700;text-shadow:0 0 14px rgba(255,215,0,.6),0 2px 4px rgba(0,0,0,.3);">${discount}% Discount</span>
+        </div>
+        <div style="font-size:.62rem;color:rgba(255,255,255,.72);margin-top:1px;">on all our network services</div>
+        <div style="margin-top:5px;display:inline-block;border-radius:20px;padding:2px 14px;
+          background:linear-gradient(135deg,#ffd700,#f5a020);box-shadow:0 2px 10px rgba(255,160,32,.45);">
+          <span style="font-size:.56rem;font-weight:900;color:#06093d;letter-spacing:.1em;">— EP REWARDS CLUB —</span>
         </div>
       </div>
       <div style="flex-shrink:0;">
-        <div style="background:#0a1255;border-radius:10px;padding:5px 7px 5px;">
-          <div style="font-size:.52rem;font-weight:800;color:#fff;text-align:center;margin-bottom:3px;letter-spacing:.04em;">Verify user</div>
-          <img src="${qrUrl}" alt="QR" style="width:64px;height:64px;border-radius:4px;display:block;background:#fff;" />
+        <div style="border-radius:16px;padding:7px 8px 6px;
+          background:linear-gradient(135deg,#06093d 0%,#1255b8 100%);
+          border:2px solid rgba(100,180,255,.4);
+          box-shadow:0 0 24px rgba(18,85,184,.55),0 6px 18px rgba(0,0,0,.35);">
+          <div style="font-size:.52rem;font-weight:900;color:#ffd700;text-align:center;margin-bottom:4px;
+            letter-spacing:.1em;text-transform:uppercase;text-shadow:0 0 8px rgba(255,215,0,.5);">VERIFY USER</div>
+          <div style="background:#fff;border-radius:8px;padding:3px;box-shadow:0 0 10px rgba(255,255,255,.3);">
+            <img src="${qrUrl}" alt="QR" style="width:74px;height:74px;display:block;border-radius:5px;" />
+          </div>
         </div>
       </div>
     </div>
