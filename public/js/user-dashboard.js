@@ -659,7 +659,7 @@ function _udRenderCardHTML(card) {
         <span style="position:absolute;top:0;right:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">11001<br/>10110</span>
         <span style="position:absolute;bottom:0;left:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">01011<br/>10101</span>
         <span style="position:absolute;bottom:0;right:4px;font-size:.48rem;font-weight:700;color:rgba(26,35,126,.4);line-height:1.4;text-align:center;">10101<br/>01011</span>
-        <img src="https://ephub.ai/logo.png" alt="EP HUB"
+        <img src="/assets/ep-hub-logo.png" alt="EP HUB"
           style="max-width:190px;max-height:130px;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.18));"
           onerror="this.outerHTML='<div style=&quot;text-align:center;&quot;><div style=&quot;font-size:1.4rem;font-weight:900;color:#1a237e;&quot;>EP HUB</div><div style=&quot;font-size:.5rem;color:#64748b;letter-spacing:.1em;&quot;>EMPOWERING YOUR DIGITAL GROWTH</div></div>'" />
       </div>
