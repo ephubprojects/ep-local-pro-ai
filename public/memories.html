@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Special Memories — EP Local Pro AI</title>
+  <meta name="theme-color" content="#6d28d9" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{min-height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','DM Sans',sans-serif;background:#0f0c29;}
+    body{display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:0 0 60px;}
+
+    /* ── Loading / error ── */
+    #loadingState,#errorState{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:#e2e8f0;gap:14px;text-align:center;padding:24px;}
+    #loadingState p,#errorState p{font-size:1rem;opacity:.7;}
+    .spin{width:36px;height:36px;border:3px solid rgba(255,255,255,.2);border-top-color:#a78bfa;border-radius:50%;animation:spin .8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #errorState h2{font-size:1.4rem;font-weight:800;}
+
+    /* ── Hero banner ── */
+    #hero{width:100%;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:48px 24px 36px;position:relative;overflow:hidden;text-align:center;}
+    #heroGradient{position:absolute;inset:0;background:linear-gradient(135deg,#0f0c29 0%,#302b63 50%,#24243e 100%);z-index:0;}
+    #heroCover{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;opacity:.35;z-index:1;}
+    #heroOverlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.1) 0%,rgba(0,0,0,.55) 100%);z-index:2;}
+    #heroContent{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;}
+    #eventBadge{background:rgba(167,139,250,.18);border:1.5px solid rgba(167,139,250,.5);color:#c4b5fd;padding:5px 16px;border-radius:999px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+    #heroName{font-size:clamp(2rem,8vw,3.6rem);font-weight:900;color:#fff;line-height:1.1;text-shadow:0 2px 24px rgba(0,0,0,.7);}
+    #heroDate{font-size:.95rem;color:rgba(255,255,255,.65);font-weight:500;margin-top:4px;}
+
+    /* ── Content card ── */
+    #card{width:min(680px,calc(100% - 32px));margin-top:-24px;position:relative;z-index:10;background:#fff;border-radius:20px;box-shadow:0 12px 48px rgba(0,0,0,.22);overflow:hidden;}
+    #messageSection{padding:32px 28px 24px;}
+    #messageLabel{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#a78bfa;margin-bottom:10px;}
+    #messageText{font-size:1.05rem;line-height:1.72;color:#374151;white-space:pre-wrap;}
+    #divider{height:1px;background:linear-gradient(90deg,transparent,#e5e7eb,transparent);margin:0 28px;}
+    #demoSection{padding:24px 28px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;}
+    #demoLabel{font-size:.8rem;color:#6b7280;font-weight:500;}
+    #demoBtn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;text-decoration:none;padding:13px 32px;border-radius:12px;font-size:1rem;font-weight:800;box-shadow:0 4px 20px rgba(109,40,217,.4);transition:transform .15s,box-shadow .15s;}
+    #demoBtn:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(109,40,217,.55);}
+
+    /* ── Footer ── */
+    #footer{margin-top:28px;font-size:.75rem;color:rgba(255,255,255,.35);text-align:center;padding:0 20px;}
+    #footer a{color:rgba(167,139,250,.6);text-decoration:none;}
+
+    /* ── Confetti particles ── */
+    .confetti-particle{position:fixed;top:-10px;width:10px;height:10px;border-radius:2px;opacity:.9;animation:confetti-fall linear forwards;pointer-events:none;z-index:9999;}
+    @keyframes confetti-fall{0%{transform:translateY(0) rotate(0deg);opacity:.9}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+  </style>
+</head>
+<body>
+
+<div id="loadingState">
+  <div class="spin"></div>
+  <p>Loading your Special Memories…</p>
+</div>
+
+<div id="errorState" style="display:none;">
+  <h2>🎉</h2>
+  <h2 id="errorMsg">Page not found</h2>
+  <p>This memories page may have been removed or the link is incorrect.</p>
+</div>
+
+<!-- Hero - hidden until loaded -->
+<div id="hero" style="display:none;">
+  <div id="heroGradient"></div>
+  <img id="heroCover" src="" alt="" style="display:none;" />
+  <div id="heroOverlay"></div>
+  <div id="heroContent">
+    <div id="eventBadge">🎉 Special Memories</div>
+    <div id="heroName"></div>
+    <div id="heroDate"></div>
+  </div>
+</div>
+
+<div id="card" style="display:none;">
+  <div id="messageSection">
+    <div id="messageLabel">A Message for You</div>
+    <div id="messageText"></div>
+  </div>
+  <div id="divider"></div>
+  <div id="demoSection" id="demoSectionWrap">
+    <div id="demoLabel">Want to learn more about our services?</div>
+    <a id="demoBtn" href="#" target="_blank" rel="noopener">
+      <span>🤖</span> Explore Our AI Demo
+    </a>
+  </div>
+</div>
+
+<div id="footer" style="display:none;">
+  Created with <a href="https://ep-local-pro-ai.netlify.app" target="_blank" rel="noopener">EP Local Pro AI</a>
+</div>
+
+<script type="module">
+import { initializeApp }     from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { initializeFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey:            "AIzaSyB4M24fLSHNKdWRHDDu9xj2sPGYCDZExiA",
+  authDomain:        "ep-local-pro-ai.firebaseapp.com",
+  projectId:         "ep-local-pro-ai",
+  storageBucket:     "ep-local-pro-ai.firebasestorage.app",
+  messagingSenderId: "182127678437",
+  appId:             "1:182127678437:web:073432114afc243b5d150c"
+});
+const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+
+const eventLabels = {
+  birthday:    '🎂 Birthday Celebration',
+  anniversary: '💍 Anniversary',
+  celebration: '🎊 Celebration',
+  welcome:     '🌟 Welcome',
+  achievement: '🏆 Achievement',
+  custom:      '🎉 Special Event'
+};
+
+function showError(msg) {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('errorState').style.display   = 'flex';
+  document.getElementById('errorMsg').textContent       = msg || 'Page not found';
+}
+
+function launchConfetti() {
+  const colors = ['#a78bfa','#f472b6','#34d399','#fbbf24','#60a5fa','#f87171'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-particle';
+      el.style.left     = Math.random() * 100 + 'vw';
+      el.style.width    = (Math.random() * 8 + 6) + 'px';
+      el.style.height   = (Math.random() * 8 + 6) + 'px';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      el.style.animationDuration = (Math.random() * 2.5 + 2) + 's';
+      el.style.animationDelay   = (Math.random() * 1.5) + 's';
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }, i * 30);
+  }
+}
+
+(async () => {
+  const p  = new URLSearchParams(location.search);
+  const ch = p.get('ch');
+  const id = p.get('id');
+  if (!ch || !id) { showError('Missing page parameters.'); return; }
+
+  try {
+    const snap = await getDoc(doc(db, 'hub_memories', id));
+    if (!snap.exists() || snap.data().channelId !== ch) {
+      showError('This memories page could not be found.');
+      return;
+    }
+
+    const m = snap.data();
+
+    // Event label
+    const label = m.eventType === 'custom' && m.eventTitle
+      ? `✏️ ${m.eventTitle}`
+      : (eventLabels[m.eventType] || '🎉 Special Event');
+    document.getElementById('eventBadge').textContent = label;
+
+    // Name
+    document.getElementById('heroName').textContent = m.guestName || 'Guest';
+
+    // Date
+    if (m.eventDate) {
+      const d = new Date(m.eventDate + 'T12:00:00');
+      document.getElementById('heroDate').textContent = d.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    }
+
+    // Cover photo
+    if (m.photoUrl) {
+      const img = document.getElementById('heroCover');
+      img.src = m.photoUrl;
+      img.style.display = 'block';
+    }
+
+    // Message
+    document.getElementById('messageText').textContent = m.message || 'Wishing you a wonderful celebration!';
+
+    // Demo link
+    if (m.demoPageUrl) {
+      document.getElementById('demoBtn').href = m.demoPageUrl;
+      document.getElementById('demoSection').style.display = 'flex';
+    } else {
+      document.getElementById('demoSection').style.display = 'none';
+    }
+
+    // Update page title
+    document.title = `${m.guestName}'s Special Memories`;
+
+    // Show everything
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('hero').style.display   = 'flex';
+    document.getElementById('card').style.display   = 'block';
+    document.getElementById('footer').style.display = 'block';
+
+    // Confetti burst
+    launchConfetti();
+
+  } catch (err) {
+    console.error('memories load error:', err);
+    showError('Failed to load this page. Please try again.');
+  }
+})();
+</script>
+</body>
+</html>

@@ -98,6 +98,12 @@
   to     = "/ai.html"
   status = 200
 
+# ── Special Memories page ─────────────────────────────
+[[redirects]]
+  from   = "/memories"
+  to     = "/memories.html"
+  status = 200
+
 # ── Customer AI ordering page (must be last) ──────────
 [[redirects]]
   from   = "/:slug"

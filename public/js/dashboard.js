@@ -5199,6 +5199,7 @@ async function loadHubChannels() {
       qs('#hubMeetingCard')?.classList.add('hidden');
       qs('#hubRegCard')?.classList.add('hidden');
       qs('#hubReplayCard')?.classList.add('hidden');
+      qs('#hubMemCard')?.classList.add('hidden');
       _hubSelectedChannelId = null;
       return;
     }
@@ -5328,6 +5329,27 @@ async function _loadHubChannelDetails() {
       if (esCur && data.replayEsUrl) esCur.textContent = `Current: ${data.replayEsUrl}`;
       if (enCur && data.replayEnUrl) enCur.textContent = `Current: ${data.replayEnUrl}`;
       qs('#hubReplaySaveBtn').onclick = saveHubReplay;
+    }
+
+    // ── Special Memories card ──
+    const memCard = qs('#hubMemCard');
+    if (memCard) {
+      memCard.classList.remove('hidden');
+      qs('#hubMemDemoUrl').value = data.memoDemoUrl || '';
+      qs('#hubMemDemoSaveBtn').onclick = saveHubMemoDemoUrl;
+      qs('#hubMemEventType').onchange = function() {
+        const wrap = qs('#hubMemCustomTitleWrap');
+        if (wrap) wrap.style.display = this.value === 'custom' ? 'block' : 'none';
+      };
+      const photoInput = qs('#hubMemPhotoInput');
+      if (photoInput) photoInput.onchange = function() {
+        const file = this.files[0];
+        if (!file) return;
+        const preview = qs('#hubMemPhotoPreview');
+        if (preview) { preview.src = URL.createObjectURL(file); preview.style.display = 'block'; }
+      };
+      qs('#hubMemCreateBtn').onclick = createHubMemory;
+      _loadHubMemories();
     }
 
     _loadHubUsers();
@@ -5899,5 +5921,161 @@ async function saveHubReplay() {
     showToast('Failed to save replay links.', 'error');
   } finally {
     btn.disabled = false; btn.textContent = '💾 Save Replay Links';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SPECIAL MEMORIES
+   ═══════════════════════════════════════════════════════════ */
+
+async function saveHubMemoDemoUrl() {
+  if (!_hubSelectedChannelId) return;
+  const url = qs('#hubMemDemoUrl').value.trim();
+  const btn = qs('#hubMemDemoSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await updateDoc(doc(db, 'hub_channels', _hubSelectedChannelId), { memoDemoUrl: url });
+    showToast('Demo URL saved!');
+  } catch (err) {
+    console.error('saveHubMemoDemoUrl error:', err);
+    showToast('Failed to save.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Demo URL';
+  }
+}
+
+async function createHubMemory() {
+  if (!_hubSelectedChannelId || !currentUser) return;
+  const guestName = qs('#hubMemGuestName').value.trim();
+  const eventType = qs('#hubMemEventType').value;
+  const eventDate = qs('#hubMemEventDate').value;
+  const message   = qs('#hubMemMessage').value.trim();
+  const photoFile = qs('#hubMemPhotoInput').files[0] || null;
+  const demoOverride = qs('#hubMemPageDemoUrl').value.trim();
+  const customTitle  = qs('#hubMemCustomTitle')?.value.trim() || '';
+
+  if (!guestName) { showToast('Guest name is required.', 'error'); return; }
+  if (eventType === 'custom' && !customTitle) { showToast('Custom event title is required.', 'error'); return; }
+
+  const btn = qs('#hubMemCreateBtn');
+  btn.disabled = true; btn.textContent = '⏳ Creating…';
+
+  try {
+    // Upload cover photo if provided
+    let photoUrl = '';
+    if (photoFile) {
+      showToast('Uploading photo…');
+      const r    = storageRef(storage, `hub_memories/${_hubSelectedChannelId}/${Date.now()}_${photoFile.name}`);
+      const snap = await uploadBytes(r, photoFile, { contentType: photoFile.type });
+      photoUrl   = await getDownloadURL(snap.ref);
+    }
+
+    // Pull channel-level demo URL as default
+    const chSnap  = await getDoc(doc(db, 'hub_channels', _hubSelectedChannelId));
+    const defDemo = chSnap.exists() ? (chSnap.data().memoDemoUrl || '') : '';
+
+    const payload = {
+      channelId:   _hubSelectedChannelId,
+      ownerId:     currentUser.uid,
+      guestName,
+      eventType,
+      eventTitle:  eventType === 'custom' ? customTitle : '',
+      eventDate:   eventDate || '',
+      message,
+      photoUrl,
+      demoPageUrl: demoOverride || defDemo,
+      createdAt:   new Date()
+    };
+
+    const ref = await addDoc(collection(db, 'hub_memories'), payload);
+
+    // Reset form
+    qs('#hubMemGuestName').value  = '';
+    qs('#hubMemMessage').value    = '';
+    qs('#hubMemEventDate').value  = '';
+    qs('#hubMemPageDemoUrl').value = '';
+    if (qs('#hubMemCustomTitle')) qs('#hubMemCustomTitle').value = '';
+    qs('#hubMemPhotoInput').value = '';
+    const prev = qs('#hubMemPhotoPreview');
+    if (prev) { prev.src = ''; prev.style.display = 'none'; }
+    qs('#hubMemCustomTitleWrap').style.display = 'none';
+    qs('#hubMemEventType').value = 'birthday';
+
+    showToast('🎉 Memories page created!');
+    _loadHubMemories();
+  } catch (err) {
+    console.error('createHubMemory error:', err);
+    showToast('Failed to create memories page.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '🎉 Create Special Memories Page';
+  }
+}
+
+async function _loadHubMemories() {
+  if (!_hubSelectedChannelId) return;
+  const list = qs('#hubMemList');
+  if (!list) return;
+  list.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8;">Loading…</p>';
+
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'hub_memories'),
+      where('channelId', '==', _hubSelectedChannelId),
+      orderBy('createdAt', 'desc')
+    ));
+
+    if (snap.empty) {
+      list.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8;">No memories pages yet. Create one above.</p>';
+      return;
+    }
+
+    const eventLabels = { birthday:'🎂 Birthday', anniversary:'💍 Anniversary', celebration:'🎊 Celebration', welcome:'🌟 Welcome', achievement:'🏆 Achievement', custom:'✏️ Custom' };
+
+    list.innerHTML = '<h4 style="font-size:0.9rem;font-weight:700;margin:0 0 10px;color:#475569;">Memories Pages Created</h4>';
+    snap.forEach(d => {
+      const m    = d.data();
+      const url  = `https://ep-local-pro-ai.netlify.app/memories?ch=${_hubSelectedChannelId}&id=${d.id}`;
+      const label = eventLabels[m.eventType] || m.eventType;
+      const title = m.eventType === 'custom' ? m.eventTitle : label;
+      const dateStr = m.eventDate ? ` · ${m.eventDate}` : '';
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#f8fafc;border:1px solid var(--border,#e2e8f0);border-radius:10px;margin-bottom:8px;';
+      row.innerHTML = `
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:0.88rem;color:#1e293b;">${m.guestName || '—'}</div>
+          <div style="font-size:0.78rem;color:#64748b;">${title}${dateStr}</div>
+          <div style="font-size:0.72rem;color:var(--indigo,#6366f1);font-family:monospace;word-break:break-all;margin-top:2px;">${url}</div>
+        </div>
+        <button class="btn-action mem-copy-btn" data-url="${url}" style="white-space:nowrap;flex-shrink:0;">Copy Link</button>
+        <button class="btn-action mem-open-btn" data-url="${url}" style="white-space:nowrap;flex-shrink:0;">Open →</button>
+        <button class="btn-action danger mem-del-btn" data-id="${d.id}" style="white-space:nowrap;flex-shrink:0;color:var(--red,#ef4444);border-color:#fca5a5;">Delete</button>`;
+
+      row.querySelector('.mem-copy-btn').onclick = function() {
+        navigator.clipboard.writeText(this.dataset.url).then(() => {
+          this.textContent = '✓ Copied!';
+          setTimeout(() => { this.textContent = 'Copy Link'; }, 1800);
+        });
+      };
+      row.querySelector('.mem-open-btn').onclick  = function() { window.open(this.dataset.url, '_blank'); };
+      row.querySelector('.mem-del-btn').onclick   = function() { _deleteHubMemory(this.dataset.id); };
+      list.appendChild(row);
+    });
+
+  } catch (err) {
+    console.error('_loadHubMemories error:', err);
+    list.innerHTML = '<p style="font-size:0.85rem;color:#ef4444;">Failed to load memories.</p>';
+  }
+}
+
+async function _deleteHubMemory(memId) {
+  if (!confirm('Delete this memories page? This cannot be undone.')) return;
+  try {
+    await deleteDoc(doc(db, 'hub_memories', memId));
+    showToast('Deleted.');
+    _loadHubMemories();
+  } catch (err) {
+    console.error('_deleteHubMemory error:', err);
+    showToast('Failed to delete.', 'error');
   }
 }

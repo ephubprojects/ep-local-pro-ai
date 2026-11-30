@@ -1371,6 +1371,69 @@
         <div id="hubFlyerList" style="margin-top:20px;"></div>
       </div>
 
+      <!-- ── Special Memories ──────────────────────────────── -->
+      <div class="section-card hidden" id="hubMemCard">
+        <div class="section-card-header">
+          <h2>🎉 Special Memories</h2>
+        </div>
+        <p class="form-hint" style="margin:0 0 14px;">Create a personalized Special Memories page for each guest. Fill out the event form and share the unique link with them to celebrate their moment.</p>
+
+        <!-- Demo Page URL (channel-level default) -->
+        <div class="form-group">
+          <label for="hubMemDemoUrl">Your Demo Page URL <span style="font-weight:400;color:#94a3b8;">(displayed on every memories page you create)</span></label>
+          <input type="url" id="hubMemDemoUrl" placeholder="https://ep-local-pro-ai.netlify.app/demo.html?uid=…" />
+        </div>
+        <button class="btn-action" id="hubMemDemoSaveBtn">💾 Save Demo URL</button>
+
+        <hr style="margin:20px 0 18px;border:none;border-top:1px solid var(--border,#e2e8f0);">
+
+        <!-- Event Form -->
+        <h3 style="font-size:1rem;font-weight:700;margin:0 0 14px;color:var(--text,#1e293b);">➕ Create Memories Page for a Guest</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="hubMemGuestName">Guest Name *</label>
+            <input type="text" id="hubMemGuestName" placeholder="e.g. Maria Rodriguez" />
+          </div>
+          <div class="form-group">
+            <label for="hubMemEventType">Event Type *</label>
+            <select id="hubMemEventType" style="padding:8px 12px;border:1px solid var(--border,#e2e8f0);border-radius:8px;font-size:0.9rem;width:100%;box-sizing:border-box;background:#fff;">
+              <option value="birthday">🎂 Birthday</option>
+              <option value="anniversary">💍 Anniversary</option>
+              <option value="celebration">🎊 Celebration</option>
+              <option value="welcome">🌟 Welcome</option>
+              <option value="achievement">🏆 Achievement</option>
+              <option value="custom">✏️ Custom Event</option>
+            </select>
+          </div>
+          <div class="form-group" style="max-width:220px;">
+            <label for="hubMemEventDate">Event Date</label>
+            <input type="date" id="hubMemEventDate" style="padding:8px 12px;border:1px solid var(--border,#e2e8f0);border-radius:8px;font-size:0.9rem;width:100%;box-sizing:border-box;" />
+          </div>
+        </div>
+        <!-- Custom title field (shown only for "custom" event type) -->
+        <div class="form-group" id="hubMemCustomTitleWrap" style="display:none;">
+          <label for="hubMemCustomTitle">Custom Event Title *</label>
+          <input type="text" id="hubMemCustomTitle" placeholder="e.g. Retirement Party, Team Milestone…" />
+        </div>
+        <div class="form-group">
+          <label for="hubMemMessage">Personal Message</label>
+          <textarea id="hubMemMessage" rows="3" placeholder="Write a heartfelt message for this guest…" style="width:100%;resize:vertical;padding:8px 12px;border:1px solid var(--border,#e2e8f0);border-radius:8px;font-family:inherit;font-size:0.9rem;box-sizing:border-box;"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Cover Photo <span style="font-weight:400;color:#94a3b8;">(optional)</span></label>
+          <input type="file" id="hubMemPhotoInput" accept="image/*" style="padding:6px;border:1px dashed var(--border,#e2e8f0);border-radius:8px;width:100%;box-sizing:border-box;cursor:pointer;background:#fafafa;" />
+        </div>
+        <img id="hubMemPhotoPreview" src="" alt="Cover preview" style="max-width:220px;border-radius:10px;display:none;margin-bottom:12px;" />
+        <div class="form-group">
+          <label for="hubMemPageDemoUrl">Demo Page URL for this Guest <span style="font-weight:400;color:#94a3b8;">(leave blank to use channel default above)</span></label>
+          <input type="url" id="hubMemPageDemoUrl" placeholder="Override only if different from the channel default" />
+        </div>
+        <button class="btn-primary" id="hubMemCreateBtn">🎉 Create Special Memories Page</button>
+
+        <!-- Existing memories list -->
+        <div id="hubMemList" style="margin-top:20px;"></div>
+      </div>
+
     </div><!-- /hub-channels -->
 
   </div><!-- /.dash-content -->
