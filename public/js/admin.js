@@ -6396,7 +6396,7 @@ function _rcRenderCardHTML(card) {
   const initials   = name.split(' ').map(w => w[0] || '').join('').substring(0, 2).toUpperCase() || 'M';
   const photoInner = card.photoUrl
     ? `<img src="${card.photoUrl}" alt="Member" style="width:100%;height:100%;object-fit:cover;" />`
-    : `<span style="font-size:1.6rem;font-weight:800;color:#1a237e;">${initials}</span>`;
+    : `<span style="font-size:1.6rem;font-weight:800;color:#ffffff;text-shadow:0 2px 8px rgba(0,0,0,.35);">${initials}</span>`;
 
   return `<style>
     @keyframes ep-rc-sheen{0%{left:-120%}60%{left:160%}100%{left:160%}}
@@ -6423,7 +6423,7 @@ function _rcRenderCardHTML(card) {
     </div>
 
     <!-- HEADER BAND -->
-    <div style="position:absolute;top:0;left:0;right:0;height:66px;z-index:3;
+    <div style="position:absolute;top:0;left:0;right:0;height:94px;z-index:3;
       border-bottom:1.5px solid rgba(255,255,255,.35);
       background:linear-gradient(90deg,rgba(18,85,184,.14) 0%,rgba(255,255,255,.04) 100%);
       display:flex;align-items:center;padding:0 16px;">
@@ -6442,7 +6442,8 @@ function _rcRenderCardHTML(card) {
           background:conic-gradient(#f5a020 0%,#ffd700 25%,#f5a020 50%,#c87800 75%,#f5a020 100%);
           box-shadow:0 0 18px rgba(245,160,32,.7),0 4px 12px rgba(0,0,0,.3);">
           <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;border:2px solid #fff;
-            display:flex;align-items:center;justify-content:center;background:#cce4f6;">
+            display:flex;align-items:center;justify-content:center;
+            background:linear-gradient(135deg,#1255b8 0%,#1976d2 100%);">
             ${photoInner}
           </div>
         </div>
@@ -6450,7 +6451,7 @@ function _rcRenderCardHTML(card) {
     </div>
 
     <!-- GOLD CHIP (decorative) -->
-    <div style="position:absolute;top:76px;left:18px;width:46px;height:34px;border-radius:6px;z-index:3;
+    <div style="position:absolute;top:104px;left:18px;width:46px;height:34px;border-radius:6px;z-index:3;
       background:linear-gradient(135deg,#c8a84b 0%,#f5d485 28%,#d4aa50 55%,#8b6914 100%);
       box-shadow:0 3px 8px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.45);">
       <div style="width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:5px;border-radius:6px;">
@@ -6461,7 +6462,7 @@ function _rcRenderCardHTML(card) {
     </div>
 
     <!-- INFO ROWS — blue pill labels -->
-    <div style="position:absolute;left:18px;top:72px;bottom:102px;width:52%;
+    <div style="position:absolute;left:18px;top:100px;bottom:102px;width:52%;
       display:flex;flex-direction:column;justify-content:center;gap:9px;z-index:3;padding-top:10px;">
 
       <div style="display:flex;align-items:center;gap:10px;">
@@ -6503,7 +6504,7 @@ function _rcRenderCardHTML(card) {
     </div>
 
     <!-- RIGHT: EP HUB logo + binary deco -->
-    <div style="position:absolute;right:0;top:66px;bottom:102px;width:47%;z-index:3;
+    <div style="position:absolute;right:0;top:94px;bottom:102px;width:47%;z-index:3;
       display:flex;align-items:center;justify-content:center;padding:0 8px;">
       <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
         <span style="position:absolute;top:6px;left:6px;font-size:.44rem;font-weight:700;color:rgba(18,85,184,.45);line-height:1.5;text-align:center;">10110<br/>01001</span>
