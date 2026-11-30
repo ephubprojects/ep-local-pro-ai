@@ -3738,7 +3738,8 @@ window._openDocCreator = function(existingDoc) {
     _setDocVal('docNumber',     existingDoc.docNumber || '');
     _setDocVal('docDate',       existingDoc.docDate || '');
     _setDocVal('docDueDate',    existingDoc.docDueDate || '');
-    _setDocVal('docNotes',         existingDoc.notes        || '');
+    _setDocVal('docNotes',          existingDoc.notes          || '');
+    _setDocVal('docRecommendation', existingDoc.recommendation || '');
     _setDocVal('docContractText',  existingDoc.contractText || '');
     _setDocVal('docProjectTitle',  existingDoc.projectTitle || '');
     _setDocVal('docJobOrderedBy',  existingDoc.jobOrderedBy || '');
@@ -3773,7 +3774,7 @@ window._openDocCreator = function(existingDoc) {
     // Clear form
     ['docBizName','docBizAddress','docBizPhone','docBizEmail',
      'docCustName','docCustEmail','docCustPhone','docCustAddress',
-     'docNumber','docDate','docDueDate','docNotes','docContractText',
+     'docNumber','docDate','docDueDate','docNotes','docRecommendation','docContractText',
      'docProjectTitle','docJobOrderedBy','docJobLocation','docDuration','docJobScope'].forEach(id => _setDocVal(id,''));
     _setDocVal('docTaxRate', '0');
     _setDocVal('docAdvancePayment', '0');
@@ -4097,6 +4098,7 @@ function _docGetData() {
   const docDate    = document.getElementById('docDate')?.value       || '';
   const docDueDate = document.getElementById('docDueDate')?.value    || '';
   const notes      = document.getElementById('docNotes')?.value        || '';
+  const recommendation = document.getElementById('docRecommendation')?.value || '';
   const contractTxt= document.getElementById('docContractText')?.value || '';
   const projectTitle=document.getElementById('docProjectTitle')?.value || '';
   const jobOrderedBy=document.getElementById('docJobOrderedBy')?.value || '';
@@ -4157,7 +4159,7 @@ function _docGetData() {
     : '';
 
   return { L, bizName, bizAddress, bizPhone, bizEmail, custName, custEmail, custPhone, custAddr,
-    docNumber, docDate, docDueDate, notes, contractTxt, projectTitle, jobOrderedBy, jobLocation,
+    docNumber, docDate, docDueDate, notes, recommendation, contractTxt, projectTitle, jobOrderedBy, jobLocation,
     duration, jobScope, taxRate, advance, includeTC, termsText, subtotal, taxAmt, grand, balance,
     grandTotalLabel, typeLabel, custLabel, fmtDate, logoHtml, TYPE_COLORS, TYPE_LABELS_ES, scopeHtml,
     paymentMethod, paymentMethodLabel, receiptPaymentHtml, invoiceRef, paidInFullHtml,
@@ -4209,6 +4211,7 @@ function _docTplClassic() {
   const docDate    = document.getElementById('docDate')?.value       || '';
   const docDueDate = document.getElementById('docDueDate')?.value    || '';
   const notes       = document.getElementById('docNotes')?.value        || '';
+  const recommendation = document.getElementById('docRecommendation')?.value || '';
   const contractTxt = document.getElementById('docContractText')?.value || '';
   const projectTitle = document.getElementById('docProjectTitle')?.value || '';
   const jobOrderedBy= document.getElementById('docJobOrderedBy')?.value || '';
@@ -4465,6 +4468,8 @@ function _docTplClassic() {
 
   ${notes ? `<div class="doc-notes">📌 ${_esc(notes)}</div>` : ''}
 
+  ${recommendation ? `<div style="margin-bottom:16px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:4px;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>` : ''}
+
   ${includeTC && termsText ? `
   <div style="margin-top:28px;padding-top:16px;border-top:2px solid #e2e8f0;">
     <div style="font-size:0.68rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">
@@ -4493,7 +4498,7 @@ function _docTplClassic() {
 // ── Template 2: Bold Contractor (red & black) ─────────────────
 function _docTplBold() {
   const { L, bizName, bizAddress, bizPhone, bizEmail, custName, custEmail, custPhone, custAddr,
-    docNumber, docDate, notes, contractTxt, projectTitle, jobOrderedBy, jobLocation,
+    docNumber, docDate, notes, recommendation, contractTxt, projectTitle, jobOrderedBy, jobLocation,
     duration, jobScope, taxRate, advance, includeTC, termsText, subtotal, taxAmt, grand, balance,
     grandTotalLabel, typeLabel, custLabel, fmtDate, logoHtml, TYPE_LABELS_ES, scopeHtml,
     receiptPaymentHtml, paidInFullHtml, payInstructionsHtml, invoiceRef, paymentBlockHtml } = _docGetData();
@@ -4535,6 +4540,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead tr{background
     <div style="display:flex;justify-content:flex-end;margin-bottom:20px;"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td>${L.advance}</td><td style="text-align:right;color:#15803d;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
     ${_docType==='contract'&&contractTxt?`<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.6;border:1px solid #e2e8f0;padding:14px;margin-bottom:16px;">${_esc(contractTxt)}</div>`:''}
     ${notes?`<div class="notes">📌 ${_esc(notes)}</div>`:''}
+    ${recommendation?`<div style="margin-bottom:14px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:4px;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
     ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:2px solid #e2e8f0;"><div style="font-size:0.65rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;">${_esc(termsText)}</div></div>`:''}
     ${paymentBlockHtml?`<div style="margin-top:20px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;text-align:center;"><div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:10px;">💳 ${_docLang==='es'?'Opciones de Pago':'Payment Options'}</div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">${paymentBlockHtml}</div></div>`:''}
     ${(_docType==='estimate'||_docType==='contract') ? _docSigSection(custName, bizName) : ''}
@@ -4546,7 +4552,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead tr{background
 // ── Template 3: Executive Dark (navy & gold) ──────────────────
 function _docTplExecutive() {
   const { L, bizName, bizAddress, bizPhone, bizEmail, custName, custEmail, custPhone, custAddr,
-    docNumber, docDate, notes, contractTxt, projectTitle, jobOrderedBy, jobLocation,
+    docNumber, docDate, notes, recommendation, contractTxt, projectTitle, jobOrderedBy, jobLocation,
     duration, jobScope, taxRate, advance, includeTC, termsText, subtotal, taxAmt, grand, balance,
     grandTotalLabel, typeLabel, custLabel, fmtDate, logoHtml, TYPE_LABELS_ES, scopeHtml,
     receiptPaymentHtml, paidInFullHtml, payInstructionsHtml, invoiceRef, paymentBlockHtml } = _docGetData();
@@ -4588,6 +4594,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead tr{background
     <div style="display:flex;justify-content:flex-end;margin-bottom:20px;"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td style="color:#15803d;">${L.advance}</td><td style="text-align:right;color:#15803d;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
     ${_docType==='contract'&&contractTxt?`<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.7;border:1px solid #e2e8f0;padding:16px;background:#fafaf8;margin-bottom:16px;">${_esc(contractTxt)}</div>`:''}
     ${notes?`<div class="notes">📌 ${_esc(notes)}</div>`:''}
+    ${recommendation?`<div style="margin-bottom:14px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
     ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;"><div style="font-size:0.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;background:#fafaf8;border:1px solid #e2e8f0;padding:14px;">${_esc(termsText)}</div></div>`:''}
     ${paymentBlockHtml?`<div style="margin-top:20px;padding:16px;background:#fdf8ef;border:1px solid #fde68a;border-radius:10px;text-align:center;"><div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#92400e;margin-bottom:10px;">💳 ${_docLang==='es'?'Opciones de Pago':'Payment Options'}</div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">${paymentBlockHtml}</div></div>`:''}
     ${(_docType==='estimate'||_docType==='contract') ? _docSigSection(custName, bizName) : ''}
@@ -4599,7 +4606,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead tr{background
 // ── Template 4: Modern Gradient (purple → teal) ───────────────
 function _docTplModern() {
   const { L, bizName, bizAddress, bizPhone, bizEmail, custName, custEmail, custPhone, custAddr,
-    docNumber, docDate, notes, contractTxt, projectTitle, jobOrderedBy, jobLocation,
+    docNumber, docDate, notes, recommendation, contractTxt, projectTitle, jobOrderedBy, jobLocation,
     duration, jobScope, taxRate, advance, includeTC, termsText, subtotal, taxAmt, grand, balance,
     grandTotalLabel, typeLabel, fmtDate, logoHtml, TYPE_COLORS, TYPE_LABELS_ES, scopeHtml,
     receiptPaymentHtml, paidInFullHtml, payInstructionsHtml, invoiceRef, paymentBlockHtml } = _docGetData();
@@ -4640,6 +4647,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px;border-radius:12px;
     <div class="totals-wrap"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td style="color:#15803d;">${L.advance}</td><td style="text-align:right;color:#15803d;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
     ${_docType==='contract'&&contractTxt?`<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.7;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;padding:16px;margin-bottom:16px;">${_esc(contractTxt)}</div>`:''}
     ${notes?`<div class="notes">📌 ${_esc(notes)}</div>`:''}
+    ${recommendation?`<div style="margin-bottom:14px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
     ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;"><div style="font-size:0.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;padding:14px;">${_esc(termsText)}</div></div>`:''}
     ${paymentBlockHtml?`<div style="margin-top:20px;padding:16px;background:#f0f4ff;border:1px solid #c7d2fe;border-radius:12px;text-align:center;"><div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#4338ca;margin-bottom:10px;">💳 ${_docLang==='es'?'Opciones de Pago':'Payment Options'}</div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">${paymentBlockHtml}</div></div>`:''}
     ${(_docType==='estimate'||_docType==='contract') ? _docSigSection(custName, bizName) : ''}
@@ -4651,7 +4659,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px;border-radius:12px;
 // ── Template 5: Minimal Pro (black & white, clean) ────────────
 function _docTplMinimal() {
   const { L, bizName, bizAddress, bizPhone, bizEmail, custName, custEmail, custPhone, custAddr,
-    docNumber, docDate, notes, contractTxt, projectTitle, jobOrderedBy, jobLocation,
+    docNumber, docDate, notes, recommendation, contractTxt, projectTitle, jobOrderedBy, jobLocation,
     duration, jobScope, taxRate, advance, includeTC, termsText, subtotal, taxAmt, grand, balance,
     grandTotalLabel, typeLabel, custLabel, fmtDate, logoHtml, TYPE_LABELS_ES, scopeHtml,
     receiptPaymentHtml, paidInFullHtml, payInstructionsHtml, invoiceRef, paymentBlockHtml } = _docGetData();
@@ -4690,6 +4698,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead th{padding:8p
   ${duration?`<div style="margin-bottom:20px;"><div class="section-head">${_docLang==='es'?'Duración Estimada':'Est. Duration'}</div><div style="font-size:0.85rem;">${_esc(duration)}</div></div>`:''}
   ${_docType==='contract'&&contractTxt?`<div style="margin-bottom:20px;"><div class="section-head">${L.terms}</div><div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.7;">${_esc(contractTxt)}</div></div>`:''}
   ${notes?`<div class="notes">Note: ${_esc(notes)}</div>`:''}
+  ${recommendation?`<div style="margin-bottom:14px;padding:10px 14px;background:#f0fdf4;border-left:3px solid #16a34a;"><div style="font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:4px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
   ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;"><div class="section-head">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;">${_esc(termsText)}</div></div>`:''}
   ${paymentBlockHtml?`<div style="margin-top:28px;padding:16px;border:1px solid #e2e8f0;border-left:3px solid #1e293b;text-align:center;"><div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:10px;">💳 ${_docLang==='es'?'Opciones de Pago':'Payment Options'}</div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">${paymentBlockHtml}</div></div>`:''}
   ${(_docType==='estimate'||_docType==='contract') ? _docSigSection(custName, bizName) : ''}
@@ -4718,8 +4727,9 @@ window._docSave = async function() {
       docNumber:    document.getElementById('docNumber')?.value     || '',
       docDate:      document.getElementById('docDate')?.value       || '',
       docDueDate:   document.getElementById('docDueDate')?.value    || '',
-      notes:        document.getElementById('docNotes')?.value        || '',
-      contractText: document.getElementById('docContractText')?.value || '',
+      notes:          document.getElementById('docNotes')?.value          || '',
+      recommendation: document.getElementById('docRecommendation')?.value || '',
+      contractText:   document.getElementById('docContractText')?.value   || '',
       projectTitle: document.getElementById('docProjectTitle')?.value || '',
       jobOrderedBy: document.getElementById('docJobOrderedBy')?.value || '',
       jobLocation:  document.getElementById('docJobLocation')?.value  || '',
@@ -4899,8 +4909,9 @@ window._docSaveTemplate = async function() {
       bizAddress:   document.getElementById('docBizAddress')?.value || '',
       bizPhone:     document.getElementById('docBizPhone')?.value   || '',
       bizEmail:     document.getElementById('docBizEmail')?.value   || '',
-      notes:        document.getElementById('docNotes')?.value        || '',
-      contractText: document.getElementById('docContractText')?.value || '',
+      notes:          document.getElementById('docNotes')?.value          || '',
+      recommendation: document.getElementById('docRecommendation')?.value || '',
+      contractText:   document.getElementById('docContractText')?.value   || '',
       projectTitle: document.getElementById('docProjectTitle')?.value || '',
       jobOrderedBy: document.getElementById('docJobOrderedBy')?.value || '',
       jobLocation:  document.getElementById('docJobLocation')?.value  || '',
@@ -4967,7 +4978,8 @@ window._docLoadTemplate = async function(id) {
   _setDocVal('docBizAddress', tpl.bizAddress || '');
   _setDocVal('docBizPhone',   tpl.bizPhone || '');
   _setDocVal('docBizEmail',   tpl.bizEmail || '');
-  _setDocVal('docNotes',         tpl.notes        || '');
+  _setDocVal('docNotes',          tpl.notes          || '');
+  _setDocVal('docRecommendation', tpl.recommendation || '');
   _setDocVal('docContractText',  tpl.contractText || '');
   _setDocVal('docProjectTitle',  tpl.projectTitle || '');
   _setDocVal('docJobOrderedBy',  tpl.jobOrderedBy || '');
