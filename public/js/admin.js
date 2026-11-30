@@ -4061,16 +4061,49 @@ window._docUpdateTotals = function() {
 };
 
 // ── Preview ───────────────────────────────────────────────────
+function _injectDocPhotoLightbox(frame) {
+  try {
+    const fdoc = frame.contentDocument;
+    if (!fdoc || !fdoc.body) return;
+    if (fdoc.getElementById('ep-lb')) return; // already injected
+
+    const lb = fdoc.createElement('div');
+    lb.id = 'ep-lb';
+    lb.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;align-items:center;justify-content:center;cursor:zoom-out;padding:20px;';
+    lb.innerHTML = '<img id="ep-lb-img" style="max-width:92vw;max-height:88vh;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.6);" />';
+    lb.addEventListener('click', () => { lb.style.display = 'none'; });
+    fdoc.body.appendChild(lb);
+
+    fdoc.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { const el = fdoc.getElementById('ep-lb'); if (el) el.style.display = 'none'; }
+    });
+  } catch(_) {}
+
+  try {
+    const fdoc = frame.contentDocument;
+    fdoc.querySelectorAll('img[data-ep-photo]').forEach(img => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', e => {
+        e.stopPropagation();
+        const lbEl  = fdoc.getElementById('ep-lb');
+        const lbImg = fdoc.getElementById('ep-lb-img');
+        if (lbEl && lbImg) { lbImg.src = img.src; lbEl.style.display = 'flex'; }
+      });
+    });
+  } catch(_) {}
+}
+
 window._docUpdatePreview = function() {
   const frame = document.getElementById('docPreviewFrame');
   if (!frame) return;
   const html = _docGenerateHTML();
-  frame.onload = () => {
+  frame.addEventListener('load', () => {
     try {
       const h = frame.contentDocument?.body?.scrollHeight;
       if (h && h > 100) frame.style.height = h + 'px';
     } catch(_) {}
-  };
+    _injectDocPhotoLightbox(frame);
+  }, { once: true });
   frame.srcdoc = html;
   const hint = document.getElementById('docPaymentHint');
   if (hint) {
@@ -4105,9 +4138,9 @@ function _docPhotosHtml() {
   const title   = es ? 'Fotos Antes y Después' : 'Before & After Photos';
   const befLbl  = es ? 'Antes' : 'Before';
   const aftLbl  = es ? 'Después' : 'After';
-  const imgCss  = 'width:120px;height:90px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;display:block;';
-  const befHtml = _docBeforePhotos.map(u => `<img src="${u}" style="${imgCss}" />`).join('');
-  const aftHtml = _docAfterPhotos.map(u  => `<img src="${u}" style="${imgCss}" />`).join('');
+  const imgCss  = 'width:120px;height:90px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;display:block;cursor:zoom-in;';
+  const befHtml = _docBeforePhotos.map(u => `<img src="${u}" data-ep-photo="1" style="${imgCss}" />`).join('');
+  const aftHtml = _docAfterPhotos.map(u  => `<img src="${u}" data-ep-photo="1" style="${imgCss}" />`).join('');
   const col = (lbl, imgs) => imgs ? `<div><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin-bottom:6px;">${lbl}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${imgs}</div></div>` : '';
   return `<div style="margin-bottom:20px;">
     <div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:12px;">📸 ${title}</div>

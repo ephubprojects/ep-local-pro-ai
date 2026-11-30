@@ -438,9 +438,57 @@
 
     const id = new URLSearchParams(location.search).get('id');
 
+    // Inject photo lightbox into the iframe after each load
+    function injectPhotoLightbox() {
+      try {
+        const fdoc = frame.contentDocument;
+        if (!fdoc || !fdoc.body) return;
+        if (!fdoc.getElementById('ep-lb')) {
+          const lb = fdoc.createElement('div');
+          lb.id = 'ep-lb';
+          lb.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;align-items:center;justify-content:center;cursor:zoom-out;padding:20px;';
+          lb.innerHTML = '<img id="ep-lb-img" style="max-width:92vw;max-height:88vh;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.6);" />';
+          lb.addEventListener('click', () => { lb.style.display = 'none'; });
+          fdoc.body.appendChild(lb);
+          fdoc.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { const el = fdoc.getElementById('ep-lb'); if (el) el.style.display = 'none'; }
+          });
+        }
+        fdoc.querySelectorAll('img[data-ep-photo]').forEach(img => {
+          if (img.dataset.lbWired) return;
+          img.dataset.lbWired = '1';
+          img.style.cursor = 'zoom-in';
+          img.addEventListener('click', e => {
+            e.stopPropagation();
+            const lbEl  = fdoc.getElementById('ep-lb');
+            const lbImg = fdoc.getElementById('ep-lb-img');
+            if (lbEl && lbImg) { lbImg.src = img.src; lbEl.style.display = 'flex'; }
+          });
+        });
+      } catch(_) {}
+    }
+
+    // Flash the live badge to signal an update (not the full loading spinner)
+    function flashUpdate() {
+      const badge = document.querySelector('.live-badge');
+      if (!badge) return;
+      badge.style.background = 'rgba(21,128,61,.9)';
+      badge.textContent = '';
+      const dot = document.createElement('span'); dot.className = 'live-dot'; badge.appendChild(dot);
+      const txt = document.createElement('span'); txt.textContent = 'Document updated'; badge.appendChild(txt);
+      setTimeout(() => {
+        badge.style.background = '';
+        badge.innerHTML = '<span class="live-dot"></span>Live document';
+      }, 2500);
+    }
+
     if (!id) {
       showError('No document ID provided. Please use the link shared by your service provider.');
     } else {
+      let _bizLogoUrl  = '';   // cached after first fetch
+      let _firstLoad   = true;
+      let _lastContent = '';   // detect actual content changes
+
       onSnapshot(
         doc(db, 'documents', id),
         async snap => {
@@ -451,27 +499,40 @@
           const typeName = data.type ? data.type.charAt(0).toUpperCase()+data.type.slice(1) : 'Document';
           document.title = `${typeName}${data.docNumber ? ' '+data.docNumber : ''}`;
 
-          // Fetch current biz logo before rendering — always use the freshest URL
-          let bizLogoUrl = '';
-          if (data.businessId) {
-            try {
-              const bizSnap = await getDoc(doc(db, 'businesses', data.businessId));
-              bizLogoUrl = bizSnap.data()?.logoUrl || data.logoUrl || '';
-            } catch(_) {
-              bizLogoUrl = data.logoUrl || '';
+          // Fetch logo only once — cache it for all future updates
+          if (_firstLoad) {
+            if (data.businessId) {
+              try {
+                const bizSnap = await getDoc(doc(db, 'businesses', data.businessId));
+                _bizLogoUrl = bizSnap.data()?.logoUrl || data.logoUrl || '';
+              } catch(_) {
+                _bizLogoUrl = data.logoUrl || '';
+              }
+            } else {
+              _bizLogoUrl = data.logoUrl || '';
             }
-          } else {
-            bizLogoUrl = data.logoUrl || '';
+            if (_bizLogoUrl.startsWith('data:')) _bizLogoUrl = '';
           }
-          // Skip base64 blobs — only use real URLs so logos load for unauthenticated viewers
-          if (bizLogoUrl.startsWith('data:')) bizLogoUrl = '';
 
-          frame.srcdoc = data.htmlContent;
-          frame.onload = () => {
-            injectSignatures(data, bizLogoUrl);
-            resizeFrame();
-            setTimeout(resizeFrame, 600);
-          };
+          const contentChanged = data.htmlContent !== _lastContent;
+          _lastContent = data.htmlContent;
+
+          if (contentChanged) {
+            // Register load handler BEFORE assigning srcdoc
+            frame.addEventListener('load', () => {
+              injectSignatures(data, _bizLogoUrl);
+              injectPhotoLightbox();
+              resizeFrame();
+              setTimeout(resizeFrame, 600);
+            }, { once: true });
+
+            frame.srcdoc = data.htmlContent;
+
+            if (!_firstLoad) flashUpdate();
+          } else {
+            // Content unchanged (e.g. sig added) — re-inject signatures into existing iframe
+            injectSignatures(data, _bizLogoUrl);
+          }
 
           updateSigBar(data);
 
@@ -481,8 +542,11 @@
           window._setFinUrl?.(data.financingUrl || '');
           window._setFinCustomer?.({ name: data.custName || '', email: data.custEmail || '', phone: data.custPhone || '' });
 
-          loading.style.display   = 'none';
-          frameWrap.style.display = 'block';
+          if (_firstLoad) {
+            loading.style.display   = 'none';
+            frameWrap.style.display = 'block';
+            _firstLoad = false;
+          }
         },
         err => {
           console.error('view.html error:', err);
