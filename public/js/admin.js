@@ -3658,6 +3658,8 @@ let _docLang          = 'en';
 let _docType          = 'invoice';
 let _docItems         = [];
 let _docLogoDataUrl   = '';
+let _docBeforePhotos  = [];   // array of raw Firebase Storage URLs
+let _docAfterPhotos   = [];
 let _docAllCustomers  = [];
 let _docAllTemplates  = [];
 let _docCurrentId     = null;
@@ -3721,7 +3723,11 @@ window._openDocCreator = function(existingDoc) {
   // Reset state
   _docItems = existingDoc?.items || [{ desc:'', qty:1, price:0 }];
   _docType  = existingDoc?.type || 'invoice';
-  _docLogoDataUrl = existingDoc?.logoUrl || existingDoc?.logoDataUrl || '';
+  _docLogoDataUrl  = existingDoc?.logoUrl || existingDoc?.logoDataUrl || '';
+  _docBeforePhotos = Array.isArray(existingDoc?.beforePhotoUrls) ? [...existingDoc.beforePhotoUrls] : [];
+  _docAfterPhotos  = Array.isArray(existingDoc?.afterPhotoUrls)  ? [...existingDoc.afterPhotoUrls]  : [];
+  _docRenderPhotoThumbs('before');
+  _docRenderPhotoThumbs('after');
   window._docSetType(_docType);
   window._docSetLang(_docLang);
 
@@ -3788,6 +3794,11 @@ window._openDocCreator = function(existingDoc) {
     if (tcEl2) tcEl2.checked = false;
     document.getElementById('docTCSection')?.classList.add('hidden');
     _setDocVal('docTermsText', '');
+    // Reset before/after photos
+    _docBeforePhotos = [];
+    _docAfterPhotos  = [];
+    _docRenderPhotoThumbs('before');
+    _docRenderPhotoThumbs('after');
     // Reset design template
     _docDesignTemplate = 'classic';
     window._docSetDesign('classic');
@@ -3822,6 +3833,7 @@ window._openDocCreator = function(existingDoc) {
   _docUpdateTotals();
   _docUpdatePreview();
   _wireDocLogoUpload();
+  _wireDocPhotoUploads();
 };
 
 function _setDocVal(id, val) {
@@ -3941,6 +3953,9 @@ function _docApplyTypeLayout() {
   // Grand Total label
   if (isReceipt) setTxt('docGrandTotalLabelSpan', es ? 'Total Recibido' : 'Amount Received');
   else           setTxt('docGrandTotalLabelSpan', es ? 'Total' : 'Total');
+
+  // Before & After Photos — estimate + invoice only
+  show('docPhotosSection', isEstimate || isInvoice);
 
   // Contract Terms section — contract only
   const conSec = document.getElementById('docContractSection');
@@ -4084,6 +4099,24 @@ window._docSetDesign = function(name) {
 };
 
 // ── HTML Generator — shared data extractor ────────────────────
+function _docPhotosHtml() {
+  if ((_docType !== 'estimate' && _docType !== 'invoice') || (!_docBeforePhotos.length && !_docAfterPhotos.length)) return '';
+  const es      = _docLang === 'es';
+  const title   = es ? 'Fotos Antes y Después' : 'Before & After Photos';
+  const befLbl  = es ? 'Antes' : 'Before';
+  const aftLbl  = es ? 'Después' : 'After';
+  const imgCss  = 'width:120px;height:90px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;display:block;';
+  const befHtml = _docBeforePhotos.map(u => `<img src="${u}" style="${imgCss}" />`).join('');
+  const aftHtml = _docAfterPhotos.map(u  => `<img src="${u}" style="${imgCss}" />`).join('');
+  const col = (lbl, imgs) => imgs ? `<div><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin-bottom:6px;">${lbl}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${imgs}</div></div>` : '';
+  return `<div style="margin-bottom:20px;">
+    <div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:12px;">📸 ${title}</div>
+    <div style="display:grid;grid-template-columns:${_docBeforePhotos.length && _docAfterPhotos.length ? '1fr 1fr' : '1fr'};gap:16px;">
+      ${col(befLbl, befHtml)}${col(aftLbl, aftHtml)}
+    </div>
+  </div>`;
+}
+
 function _docGetData() {
   const L = DOC_LABELS[_docLang];
   const bizName    = document.getElementById('docBizName')?.value    || '';
@@ -4466,6 +4499,8 @@ function _docTplClassic() {
   <div style="font-size:0.75rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">${L.terms}</div>
   <div class="doc-contract">${_esc(contractTxt)}</div>` : ''}
 
+  ${_docPhotosHtml()}
+
   ${notes ? `<div class="doc-notes">📌 ${_esc(notes)}</div>` : ''}
 
   ${recommendation ? `<div style="margin-bottom:16px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:4px;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>` : ''}
@@ -4539,6 +4574,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead tr{background
     ${(_docShowPricing&&_docType!=='contract')?`<table><thead><tr><th>${L.desc}</th><th style="text-align:right;">${L.total}</th></tr></thead><tbody>${itemsHtml}</tbody></table>
     <div style="display:flex;justify-content:flex-end;margin-bottom:20px;"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td>${L.advance}</td><td style="text-align:right;color:#15803d;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
     ${_docType==='contract'&&contractTxt?`<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.6;border:1px solid #e2e8f0;padding:14px;margin-bottom:16px;">${_esc(contractTxt)}</div>`:''}
+    ${_docPhotosHtml()}
     ${notes?`<div class="notes">📌 ${_esc(notes)}</div>`:''}
     ${recommendation?`<div style="margin-bottom:14px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:4px;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
     ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:2px solid #e2e8f0;"><div style="font-size:0.65rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;">${_esc(termsText)}</div></div>`:''}
@@ -4593,6 +4629,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead tr{background
     ${(_docShowPricing&&_docType!=='contract')?`<table><thead><tr><th>${L.desc}</th><th style="text-align:right;">${L.total}</th></tr></thead><tbody>${itemsHtml}</tbody></table>
     <div style="display:flex;justify-content:flex-end;margin-bottom:20px;"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td style="color:#15803d;">${L.advance}</td><td style="text-align:right;color:#15803d;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
     ${_docType==='contract'&&contractTxt?`<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.7;border:1px solid #e2e8f0;padding:16px;background:#fafaf8;margin-bottom:16px;">${_esc(contractTxt)}</div>`:''}
+    ${_docPhotosHtml()}
     ${notes?`<div class="notes">📌 ${_esc(notes)}</div>`:''}
     ${recommendation?`<div style="margin-bottom:14px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
     ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;"><div style="font-size:0.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;background:#fafaf8;border:1px solid #e2e8f0;padding:14px;">${_esc(termsText)}</div></div>`:''}
@@ -4646,6 +4683,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px;border-radius:12px;
     ${(_docShowPricing&&_docType!=='contract')?`<table><thead><tr><th>${L.desc}</th><th style="text-align:right;">${L.total}</th></tr></thead><tbody>${itemsHtml}</tbody></table>
     <div class="totals-wrap"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td style="color:#15803d;">${L.advance}</td><td style="text-align:right;color:#15803d;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
     ${_docType==='contract'&&contractTxt?`<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.7;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;padding:16px;margin-bottom:16px;">${_esc(contractTxt)}</div>`:''}
+    ${_docPhotosHtml()}
     ${notes?`<div class="notes">📌 ${_esc(notes)}</div>`:''}
     ${recommendation?`<div style="margin-bottom:14px;padding:12px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:5px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
     ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;"><div style="font-size:0.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;padding:14px;">${_esc(termsText)}</div></div>`:''}
@@ -4697,6 +4735,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}thead th{padding:8p
   <div style="display:flex;justify-content:flex-end;margin-bottom:24px;"><table class="totals"><tr><td>${L.subtotal}</td><td style="text-align:right;">$${subtotal.toFixed(2)}</td></tr>${taxRate>0?`<tr><td>${L.tax} (${taxRate}%)</td><td style="text-align:right;">$${taxAmt.toFixed(2)}</td></tr>`:''}<tr class="grand"><td><strong>${grandTotalLabel}</strong></td><td style="text-align:right;"><strong>$${grand.toFixed(2)}</strong></td></tr>${receiptPaymentHtml}${advance>0?`<tr><td>${L.advance}</td><td style="text-align:right;">−$${advance.toFixed(2)}</td></tr>`:''} ${advance>0?`<tr class="balance"><td><strong>${L.balance}</strong></td><td style="text-align:right;"><strong>$${balance.toFixed(2)}</strong></td></tr>`:''}</table></div>${paidInFullHtml}${payInstructionsHtml}`:''}
   ${duration?`<div style="margin-bottom:20px;"><div class="section-head">${_docLang==='es'?'Duración Estimada':'Est. Duration'}</div><div style="font-size:0.85rem;">${_esc(duration)}</div></div>`:''}
   ${_docType==='contract'&&contractTxt?`<div style="margin-bottom:20px;"><div class="section-head">${L.terms}</div><div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;line-height:1.7;">${_esc(contractTxt)}</div></div>`:''}
+  ${_docPhotosHtml()}
   ${notes?`<div class="notes">Note: ${_esc(notes)}</div>`:''}
   ${recommendation?`<div style="margin-bottom:14px;padding:10px 14px;background:#f0fdf4;border-left:3px solid #16a34a;"><div style="font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#15803d;margin-bottom:4px;">💡 ${_docLang==='es'?'Recomendación':'Recommendation'}</div><div style="font-size:0.82rem;color:#14532d;white-space:pre-wrap;line-height:1.6;">${_esc(recommendation)}</div></div>`:''}
   ${includeTC&&termsText?`<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;"><div class="section-head">⚖️ ${L.tcTitle}</div><div style="font-size:0.75rem;color:#475569;line-height:1.7;white-space:pre-wrap;">${_esc(termsText)}</div></div>`:''}
@@ -4741,8 +4780,10 @@ window._docSave = async function() {
       termsText:    document.getElementById('docTermsText')?.value    || '',
       taxRate:        parseFloat(document.getElementById('docTaxRate')?.value || 0),
       paymentMethod:  document.getElementById('docPaymentMethod')?.value || '',
-      items:          _docItems,
-      logoUrl:        _docLogoDataUrl,
+      items:            _docItems,
+      logoUrl:          _docLogoDataUrl,
+      beforePhotoUrls:  [..._docBeforePhotos],
+      afterPhotoUrls:   [..._docAfterPhotos],
       htmlContent:    htmlContent,
       designTemplate: _docDesignTemplate,
       ownerUid:     auth.currentUser?.uid || '',
@@ -4922,8 +4963,10 @@ window._docSaveTemplate = async function() {
       termsText:    document.getElementById('docTermsText')?.value    || '',
       taxRate:        parseFloat(document.getElementById('docTaxRate')?.value || 0),
       paymentMethod:  document.getElementById('docPaymentMethod')?.value || '',
-      items:          _docItems,
-      logoUrl:        _docLogoDataUrl,
+      items:            _docItems,
+      logoUrl:          _docLogoDataUrl,
+      beforePhotoUrls:  [..._docBeforePhotos],
+      afterPhotoUrls:   [..._docAfterPhotos],
       designTemplate: _docDesignTemplate,
       ownerUid:       auth.currentUser?.uid || '',
       createdAt:    serverTimestamp()
@@ -4972,7 +5015,11 @@ window._docLoadTemplate = async function(id) {
   if (!tpl) return;
   document.getElementById('docTemplatePickerModal')?.classList.add('hidden');
   _docItems       = tpl.items?.length ? [...tpl.items] : [{ desc:'', qty:1, price:0 }];
-  _docLogoDataUrl = tpl.logoUrl || tpl.logoDataUrl || '';
+  _docLogoDataUrl  = tpl.logoUrl || tpl.logoDataUrl || '';
+  _docBeforePhotos = Array.isArray(tpl.beforePhotoUrls) ? [...tpl.beforePhotoUrls] : [];
+  _docAfterPhotos  = Array.isArray(tpl.afterPhotoUrls)  ? [...tpl.afterPhotoUrls]  : [];
+  _docRenderPhotoThumbs('before');
+  _docRenderPhotoThumbs('after');
   _docSetType(tpl.type || 'invoice');
   _setDocVal('docBizName',    tpl.bizName || '');
   _setDocVal('docBizAddress', tpl.bizAddress || '');
@@ -5128,6 +5175,58 @@ window._docCopySummary = function() {
     if (btn) { btn.textContent = '✓ Copied!'; setTimeout(() => { btn.textContent = '🔗 Copy Link'; }, 2000); }
   }).catch(() => alert('Could not copy to clipboard.'));
 };
+
+// ── Before / After photo upload ───────────────────────────────
+function _docRenderPhotoThumbs(type) {
+  const arr  = type === 'before' ? _docBeforePhotos : _docAfterPhotos;
+  const grid = document.getElementById(type === 'before' ? 'docBeforePhotoGrid' : 'docAfterPhotoGrid');
+  if (!grid) return;
+  grid.innerHTML = arr.map((url, i) => `
+    <div style="position:relative;display:inline-block;">
+      <img src="${url}" style="width:72px;height:54px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;display:block;" />
+      <button onclick="window._docRemovePhoto('${type}',${i})" title="Remove"
+        style="position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:#ef4444;color:#fff;border:none;cursor:pointer;font-size:11px;line-height:18px;padding:0;text-align:center;">✕</button>
+    </div>`).join('');
+}
+
+window._docRemovePhoto = function(type, idx) {
+  if (type === 'before') _docBeforePhotos.splice(idx, 1);
+  else                   _docAfterPhotos.splice(idx, 1);
+  _docRenderPhotoThumbs(type);
+  _docUpdatePreview();
+};
+
+async function _docUploadPhoto(file, type) {
+  const uid  = currentUser?.uid || 'shared';
+  const ext  = file.name.split('.').pop().toLowerCase();
+  const path = `doc_photos/${uid}/${Date.now()}_${Math.random().toString(36).substring(2)}.${ext}`;
+  const snap = await uploadBytes(storageRef(storage, path), file, { contentType: file.type });
+  return await getDownloadURL(snap.ref);
+}
+
+function _wireDocPhotoUploads() {
+  ['before', 'after'].forEach(type => {
+    const input = document.getElementById(type === 'before' ? 'docBeforePhotoInput' : 'docAfterPhotoInput');
+    if (!input || input._wired) return;
+    input._wired = true;
+    input.addEventListener('change', async () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      input.value = '';
+      const arr = type === 'before' ? _docBeforePhotos : _docAfterPhotos;
+      showToast(`Uploading ${files.length} photo${files.length > 1 ? 's' : ''}…`);
+      try {
+        const urls = await Promise.all(files.map(f => _docUploadPhoto(f, type)));
+        arr.push(...urls);
+        _docRenderPhotoThumbs(type);
+        _docUpdatePreview();
+        showToast(`${type === 'before' ? 'Before' : 'After'} photo${urls.length > 1 ? 's' : ''} uploaded`);
+      } catch (err) {
+        showToast('Upload failed: ' + err.message, 'error');
+      }
+    });
+  });
+}
 
 // ── Logo upload ───────────────────────────────────────────────
 function _wireDocLogoUpload() {
