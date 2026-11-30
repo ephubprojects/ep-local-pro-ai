@@ -6843,11 +6843,20 @@ window._rcLoadAllCards = async function() {
       info.innerHTML = `
         <div class="rc-card-item-name">${card.memberName || '—'}</div>
         <div class="rc-card-item-meta">${card.memberType || ''} · ID: ${card.memberId || '—'} · ${card.discountPercent || 0}% off</div>
-        ${card.assignedUsername ? `<div class="rc-card-item-meta" style="color:#4f46e5;">@${card.assignedUsername}</div>` : ''}
+        <div id="rc-assign-label-${id}" class="rc-card-item-meta" style="color:#4f46e5;min-height:1.2em;">
+          ${card.assignedUsername ? `@${card.assignedUsername}` : '<span style="color:#94a3b8;font-style:italic;">Not assigned</span>'}
+        </div>
+        <div id="rc-assign-row-${id}" style="display:none;margin:4px 0;gap:4px;align-items:center;flex-wrap:wrap;">
+          <input id="rc-assign-input-${id}" type="text" placeholder="Enter username…"
+            style="font-size:0.8rem;padding:5px 8px;border:1px solid #c7d2fe;border-radius:6px;width:150px;" />
+          <button class="btn-sm" style="background:#4f46e5;color:#fff;" onclick="window._rcConfirmAssign('${id}')">✓ Save</button>
+          <button class="btn-sm" onclick="window._rcCancelAssign('${id}')">✕</button>
+        </div>
         <div class="rc-card-item-actions">
           <button class="btn-sm" onclick="window._rcShareCard('${id}')">📤 Share</button>
           <button class="btn-sm" onclick="window._rcPrintCard('${id}')">🖨️ Print</button>
           <button class="btn-sm" onclick="window._rcEditCard('${id}')">✏️ Edit</button>
+          <button class="btn-sm" style="background:#e0e7ff;color:#3730a3;" onclick="window._rcOpenAssign('${id}')">👤 Assign</button>
           <button class="btn-sm btn-xs danger" onclick="window._rcDeleteCard('${id}')">🗑️ Delete</button>
         </div>`;
 
@@ -6865,6 +6874,45 @@ window._rcLoadAllCards = async function() {
 };
 
 function _rcLoadAllCards() { window._rcLoadAllCards(); }
+
+// ── Quick-assign helpers ──
+window._rcOpenAssign = function(id) {
+  document.getElementById(`rc-assign-row-${id}`).style.display = 'flex';
+  const inp = document.getElementById(`rc-assign-input-${id}`);
+  inp.value = _rcCardsCache[id]?.assignedUsername || '';
+  inp.focus();
+};
+window._rcCancelAssign = function(id) {
+  document.getElementById(`rc-assign-row-${id}`).style.display = 'none';
+};
+window._rcConfirmAssign = async function(id) {
+  const username = document.getElementById(`rc-assign-input-${id}`)?.value?.trim() || null;
+  try {
+    let assignedUserId = null;
+    if (username) {
+      const snap = await getDocs(query(collection(db, 'owners'), where('username', '==', username), limit(1)));
+      if (snap.empty) { showToast('Username not found', 'error'); return; }
+      assignedUserId = snap.docs[0].id;
+    }
+    await updateDoc(doc(db, 'reward_cards', id), {
+      assignedUsername: username || null,
+      assignedUserId:   assignedUserId,
+      updatedAt:        serverTimestamp()
+    });
+    if (_rcCardsCache[id]) {
+      _rcCardsCache[id].assignedUsername = username || null;
+      _rcCardsCache[id].assignedUserId   = assignedUserId;
+    }
+    const label = document.getElementById(`rc-assign-label-${id}`);
+    if (label) label.innerHTML = username
+      ? `@${username}`
+      : `<span style="color:#94a3b8;font-style:italic;">Not assigned</span>`;
+    document.getElementById(`rc-assign-row-${id}`).style.display = 'none';
+    showToast(username ? `Assigned to @${username}` : 'Assignment cleared');
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+};
 
 // ── Load pending requests ──
 window._rcLoadPending = async function() {
