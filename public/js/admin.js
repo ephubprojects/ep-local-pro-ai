@@ -6558,6 +6558,7 @@ function _rcRenderCardHTML(card) {
 
     </div>
   </div>`;
+}
 
 // ── Preview update ──
 window._rcUpdatePreview = function() {
