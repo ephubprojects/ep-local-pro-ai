@@ -38,6 +38,9 @@
     <a data-nav="calendar">
       <span class="nav-icon">📅</span> Calendar
     </a>
+    <a data-nav="reward-card">
+      <span class="nav-icon">🎫</span> Reward Card
+    </a>
     <a data-nav="account">
       <span class="nav-icon">👤</span> Account
     </a>
@@ -193,6 +196,42 @@
       </div>
 
     </div><!-- /calendar -->
+
+
+    <!-- ════════════ SECTION: Reward Card ════════════ -->
+    <div data-section="reward-card" class="hidden">
+
+      <!-- Card display — shown when assigned -->
+      <div class="section-card" id="udRcCardSection" style="display:none;">
+        <div class="section-card-header">
+          <h2>My Reward Card</h2>
+        </div>
+        <div class="ud-rc-card-wrap" id="udRcCardWrap">
+          <div id="udRcCardRender"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 16px 20px;">
+          <button class="btn-primary" id="udRcPrintBtn">🖨️ Print Card</button>
+          <button class="btn-copy" id="udRcShareBtn">📤 Share</button>
+        </div>
+      </div>
+
+      <!-- Request section — shown when no card yet -->
+      <div class="section-card" id="udRcRequestSection">
+        <div class="section-card-header">
+          <h2>EP Rewards Club</h2>
+        </div>
+        <div style="text-align:center;padding:28px 20px;">
+          <div style="font-size:2.8rem;margin-bottom:12px;">🎫</div>
+          <h3 style="font-size:1.1rem;font-weight:800;color:#0f172a;margin-bottom:8px;">Get Your Reward Card</h3>
+          <p style="font-size:0.88rem;color:#64748b;margin-bottom:20px;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.6;">
+            Join the EP Rewards Club and enjoy exclusive member discounts. Request your card and our team will create it for you.
+          </p>
+          <div id="udRcRequestStatus" style="margin-bottom:12px;"></div>
+          <button class="btn-primary" id="udRcRequestBtn" onclick="window._udRequestRewardCard()">🎫 Request Reward Card</button>
+        </div>
+      </div>
+
+    </div><!-- /reward-card -->
 
 
     <!-- ════════════ SECTION: Account ════════════ -->

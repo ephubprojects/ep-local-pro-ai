@@ -157,3 +157,15 @@
     grid-template-columns: 1fr 1fr !important;
   }
 }
+
+/* ── Reward Card display ──────────────────────────────────────── */
+.ud-rc-card-wrap {
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+.ud-rc-card-wrap > div {
+  transform-origin: top center;
+  flex-shrink: 0;
+}

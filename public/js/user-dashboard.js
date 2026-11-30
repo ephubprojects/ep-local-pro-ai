@@ -10,7 +10,7 @@ import {
   deleteUser
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import {
-  collection, doc, getDoc, getDocs, updateDoc, deleteDoc,
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
   query, where, orderBy, limit, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
@@ -128,13 +128,14 @@ function showSection(name) {
     el.classList.toggle('hidden', el.dataset.section !== name);
   });
 
-  const titles = { overview: 'Overview', referrals: 'My Referrals', calendar: 'Calendar', account: 'Account' };
+  const titles = { overview: 'Overview', referrals: 'My Referrals', calendar: 'Calendar', account: 'Account', 'reward-card': 'My Reward Card' };
   qs('#pageTitle').textContent = titles[name] || 'Overview';
 
-  if (name === 'overview')  loadOverview();
-  if (name === 'referrals') loadAllReferrals();
-  if (name === 'account')   loadAccount();
-  if (name === 'calendar')  loadUserCalendar();
+  if (name === 'overview')     loadOverview();
+  if (name === 'referrals')    loadAllReferrals();
+  if (name === 'account')      loadAccount();
+  if (name === 'calendar')     loadUserCalendar();
+  if (name === 'reward-card')  loadUserRewardCard();
 }
 
 let _navWired = false;
@@ -519,3 +520,209 @@ async function signOutUser() {
     showToast('Sign out failed.', 'error');
   }
 }
+
+// ── Reward Card ───────────────────────────────────────────────
+let _udRcCard = null;
+let _udRcWired = false;
+
+async function loadUserRewardCard() {
+  if (!ownerDoc) return;
+  const username = ownerDoc.username;
+  if (!username) return;
+
+  const cardSection = qs('#udRcCardSection');
+  const reqSection  = qs('#udRcRequestSection');
+  const statusEl    = qs('#udRcRequestStatus');
+
+  try {
+    // Check for assigned card
+    const cardSnap = await getDocs(query(
+      collection(db, 'reward_cards'),
+      where('assignedUsername', '==', username),
+      limit(1)
+    ));
+
+    if (!cardSnap.empty) {
+      _udRcCard = { id: cardSnap.docs[0].id, ...cardSnap.docs[0].data() };
+      const renderEl = qs('#udRcCardRender');
+      if (renderEl) {
+        renderEl.innerHTML = _udRenderCardHTML(_udRcCard);
+        // Scale card to fit container
+        const wrap = qs('#udRcCardWrap');
+        if (wrap) {
+          const avail = wrap.clientWidth - 32;
+          const s = Math.min(1, avail / 580);
+          renderEl.style.transform    = `scale(${s})`;
+          renderEl.style.marginBottom = `${-(340 * (1 - s))}px`;
+          renderEl.style.transformOrigin = 'top center';
+        }
+      }
+      if (cardSection)  cardSection.style.display  = 'block';
+      if (reqSection)   reqSection.style.display   = 'none';
+
+      // Wire print + share once
+      if (!_udRcWired) {
+        _udRcWired = true;
+        qs('#udRcPrintBtn')?.addEventListener('click', () => _udPrintCard(_udRcCard));
+        qs('#udRcShareBtn')?.addEventListener('click', () => _udShareCard(_udRcCard));
+      }
+      return;
+    }
+
+    // No card — show request section
+    if (cardSection) cardSection.style.display = 'none';
+    if (reqSection)  reqSection.style.display  = 'block';
+
+    // Check for pending/rejected request
+    const reqSnap = await getDocs(query(
+      collection(db, 'reward_requests'),
+      where('requesterUsername', '==', username),
+      orderBy('requestedAt', 'desc'),
+      limit(1)
+    ));
+    if (!reqSnap.empty) {
+      const req = reqSnap.docs[0].data();
+      const labels = {
+        pending:  '⏳ Your request is pending — we\'ll create your card soon.',
+        approved: '✅ Your card has been approved!',
+        rejected: '✕ Request was not approved. You may submit a new one.'
+      };
+      const colors = { pending: '#f59e0b', approved: '#10b981', rejected: '#ef4444' };
+      if (statusEl) statusEl.innerHTML = `<p style="font-size:.85rem;font-weight:600;color:${colors[req.status]||'#64748b'};margin-bottom:12px;">${labels[req.status]||req.status}</p>`;
+      const btn = qs('#udRcRequestBtn');
+      if (btn && req.status === 'pending') { btn.textContent = '⏳ Request Pending'; btn.disabled = true; }
+    }
+  } catch (err) {
+    console.error('loadUserRewardCard', err);
+  }
+}
+
+function _udRenderCardHTML(card) {
+  const name       = card.memberName    || 'Member Name';
+  const memberId   = card.memberId      || '——————';
+  const memberType = card.memberType    || 'Gold';
+  const validLine  = (card.validFrom && card.validThru)
+    ? `${card.validFrom} – ${card.validThru}`
+    : (card.validThru || card.validFrom || '——');
+  const discount   = card.discountPercent || 10;
+  const qrData     = encodeURIComponent(card.assignedUsername || memberId);
+  const qrUrl      = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${qrData}&bgcolor=080f32&color=ffffff&margin=4`;
+  const initials   = name.split(' ').map(w => w[0] || '').join('').substring(0, 2).toUpperCase() || 'M';
+  const photoInner = card.photoUrl
+    ? `<img src="${card.photoUrl}" alt="Member" style="width:100%;height:100%;object-fit:cover;" />`
+    : `<span style="font-size:1.5rem;font-weight:800;color:#fff;">${initials}</span>`;
+  const typeDot = { Gold:'#f59e0b', Platinum:'#a78bfa', Silver:'#94a3b8', Bronze:'#d97706', Standard:'#3b82f6' }[memberType] || '#f59e0b';
+
+  return `<div style="
+    width:580px;height:340px;border-radius:18px;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#0d1b4b 0%,#1a3a7a 38%,#dbeafe 62%,#fff7ed 80%,#fed7aa 100%);
+    box-shadow:0 8px 32px rgba(0,0,0,.35);font-family:'Segoe UI',system-ui,sans-serif;">
+    <div style="position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none;opacity:.05;">
+      <div style="position:absolute;white-space:nowrap;font-size:46px;font-weight:900;color:#fff;
+        letter-spacing:.3em;transform:rotate(-35deg);top:-30px;left:-80px;line-height:2.2;">
+        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB<br/>
+        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB<br/>
+        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB
+      </div>
+    </div>
+    <div style="position:absolute;left:0;top:0;bottom:0;width:56%;
+      display:flex;flex-direction:column;padding:22px 20px 76px;z-index:2;">
+      <div style="font-size:1.05rem;font-weight:900;color:#ef4444;letter-spacing:.05em;text-transform:uppercase;">EP REWARDS CLUB</div>
+      <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.2em;text-transform:uppercase;margin-top:3px;">MEMBER CARD</div>
+      <div style="width:36px;height:2px;background:rgba(255,255,255,.3);margin:10px 0;"></div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div><div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member</div><div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;">${name}</div></div>
+        <div><div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member ID</div><div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;letter-spacing:.08em;">${memberId}</div></div>
+        <div><div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member Type</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+            <span style="font-size:.88rem;font-weight:700;color:#fff;">${memberType}</span>
+            <span style="width:8px;height:8px;border-radius:50%;background:${typeDot};display:inline-block;flex-shrink:0;"></span>
+          </div>
+        </div>
+        <div><div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Valid Thru</div><div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;">${validLine}</div></div>
+      </div>
+    </div>
+    <div style="position:absolute;right:0;top:0;bottom:0;width:44%;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:70px;z-index:2;">
+      <div style="width:90px;height:90px;border-radius:50%;border:3.5px solid #f97316;overflow:hidden;
+        display:flex;align-items:center;justify-content:center;background:#1a3a7a;flex-shrink:0;">
+        ${photoInner}
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:1.1rem;font-weight:900;color:#0f172a;letter-spacing:.08em;">EP HUB</div>
+        <div style="font-size:.5rem;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase;">EP LOCAL PRO AI</div>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:68px;
+      background:rgba(8,15,50,.9);display:flex;align-items:center;padding:0 18px;gap:10px;z-index:3;">
+      <div style="font-size:1.6rem;font-weight:900;color:#fbbf24;line-height:1;">${discount}%</div>
+      <div style="flex:1;">
+        <div style="font-size:.7rem;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.05em;">DISCOUNT</div>
+        <div style="font-size:.55rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;">Exclusive Member Benefit</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+        <img src="${qrUrl}" alt="QR" style="width:48px;height:48px;border-radius:3px;background:#fff;" />
+        <span style="font-size:.45rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.06em;">Verify user</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function _udPrintCard(card) {
+  const html = _udRenderCardHTML(card);
+  const win  = window.open('', '_blank', 'width:720,height:520');
+  win.document.write(`<!DOCTYPE html><html><head><title>Reward Card</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#f1f5f9;padding:30px;gap:16px;}@media print{body{background:#fff;padding:0;}.no-print{display:none!important;}}</style>
+  </head><body>${html}
+    <div class="no-print"><button onclick="window.print()" style="padding:10px 28px;background:#1a237e;color:#fff;border:none;border-radius:8px;font-size:.9rem;cursor:pointer;">🖨️ Print</button></div>
+  </body></html>`);
+  win.document.close();
+}
+
+async function _udShareCard(card) {
+  const text = `🎫 EP Rewards Club Member Card\n\nMember: ${card.memberName}\nMember ID: ${card.memberId}\nType: ${card.memberType}\nDiscount: ${card.discountPercent}%\nValid Thru: ${card.validThru || '—'}\n\nEP Local Pro AI — Your exclusive member benefit`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'EP Rewards Club Card', text }); return; } catch (e) {}
+  }
+  navigator.clipboard.writeText(text)
+    .then(() => showToast('Card info copied!'))
+    .catch(() => showToast('Could not copy.', 'error'));
+}
+
+window._udRequestRewardCard = async function() {
+  if (!currentUser || !ownerDoc) return;
+  const btn = qs('#udRcRequestBtn');
+  if (!btn) return;
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    // Guard: check for existing pending request
+    const existing = await getDocs(query(
+      collection(db, 'reward_requests'),
+      where('requesterUsername', '==', ownerDoc.username),
+      where('status', '==', 'pending'),
+      limit(1)
+    ));
+    if (!existing.empty) {
+      showToast('You already have a pending request.', 'error');
+      btn.disabled = false; btn.textContent = '🎫 Request Reward Card';
+      return;
+    }
+
+    await addDoc(collection(db, 'reward_requests'), {
+      requesterUid:      currentUser.uid,
+      requesterUsername: ownerDoc.username || null,
+      requesterName:     `${ownerDoc.firstName || ''} ${ownerDoc.lastName || ''}`.trim() || ownerDoc.username || null,
+      requestedAt:       serverTimestamp(),
+      status:            'pending'
+    });
+
+    showToast('Request submitted! Admin will create your card soon.');
+    btn.textContent = '⏳ Request Pending';
+    const statusEl = qs('#udRcRequestStatus');
+    if (statusEl) statusEl.innerHTML = `<p style="font-size:.85rem;font-weight:600;color:#f59e0b;margin-bottom:12px;">⏳ Your request is pending — we'll create your card soon.</p>`;
+  } catch (err) {
+    console.error('_udRequestRewardCard', err);
+    showToast('Failed: ' + err.message, 'error');
+    btn.disabled = false; btn.textContent = '🎫 Request Reward Card';
+  }
+};

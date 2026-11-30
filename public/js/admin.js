@@ -512,7 +512,8 @@ function showSection(name) {
     'market-rate':     'Market Rate Calculator',
     'material-search': 'Material Pricing Search',
     profile:           'My Profile',
-    settings:      'Settings'
+    settings:          'Settings',
+    'reward-cards':    'Reward Cards'
   };
   const titleEl = document.getElementById('pageTitle');
   if (titleEl) titleEl.textContent = titles[name] || name;
@@ -534,6 +535,7 @@ function showSection(name) {
   if (name === 'jobPhotos')    window._adminLoadAllPhotos();
   if (name === 'qrCodes')     adminLoadQrCodes();
   if (name === 'calendar')     { loadCalendarConfig(); window._adminLoadBookings(); }
+  if (name === 'reward-cards') loadAdminRewardCards();
   if (name === 'market-rate')  _mrRenderHistory(document.getElementById('mrHistoryAdmin'), (svc, cty) => {
     const s = document.getElementById('mrServiceAdmin');
     const c = document.getElementById('mrCityAdmin');
@@ -6365,3 +6367,475 @@ function _adminQrHighRes(qrId, qr, size, callback) {
     else showToast('Could not generate high-res QR.', 'error');
   }, 300);
 }
+
+// ============================================================
+// REWARD CARDS (ADMIN)
+// ============================================================
+
+let _rcPreviewPhotoUrl = null;
+let _rcCardsCache     = {}; // id → card data
+let _rcReqsCache      = {}; // id → request data
+
+function loadAdminRewardCards() {
+  _rcUpdatePreview();
+  _rcLoadPending();
+  _rcLoadAllCards();
+}
+
+// ── Card HTML renderer (shared by admin and print windows) ──
+function _rcRenderCardHTML(card) {
+  const name       = card.memberName    || 'Member Name';
+  const memberId   = card.memberId      || '——————';
+  const memberType = card.memberType    || 'Gold';
+  const validLine  = (card.validFrom && card.validThru)
+    ? `${card.validFrom} – ${card.validThru}`
+    : (card.validThru || card.validFrom || '——');
+  const discount   = card.discountPercent || 10;
+  const qrData     = encodeURIComponent(card.assignedUsername || memberId);
+  const qrUrl      = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${qrData}&bgcolor=080f32&color=ffffff&margin=4`;
+  const initials   = name.split(' ').map(w => w[0] || '').join('').substring(0, 2).toUpperCase() || 'M';
+  const photoInner = card.photoUrl
+    ? `<img src="${card.photoUrl}" alt="Member" style="width:100%;height:100%;object-fit:cover;" />`
+    : `<span style="font-size:1.5rem;font-weight:800;color:#fff;">${initials}</span>`;
+  const typeDot    = { Gold:'#f59e0b', Platinum:'#a78bfa', Silver:'#94a3b8', Bronze:'#d97706', Standard:'#3b82f6' }[memberType] || '#f59e0b';
+
+  return `<div style="
+    width:580px;height:340px;border-radius:18px;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#0d1b4b 0%,#1a3a7a 38%,#dbeafe 62%,#fff7ed 80%,#fed7aa 100%);
+    box-shadow:0 8px 32px rgba(0,0,0,.35);font-family:'Segoe UI',system-ui,sans-serif;">
+    <div style="position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none;opacity:.05;">
+      <div style="position:absolute;white-space:nowrap;font-size:46px;font-weight:900;color:#fff;
+        letter-spacing:.3em;transform:rotate(-35deg);top:-30px;left:-80px;line-height:2.2;">
+        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB<br/>
+        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB<br/>
+        EP HUB &nbsp; EP HUB &nbsp; EP HUB &nbsp; EP HUB
+      </div>
+    </div>
+    <div style="position:absolute;left:0;top:0;bottom:0;width:56%;
+      display:flex;flex-direction:column;padding:22px 20px 76px;z-index:2;">
+      <div style="font-size:1.05rem;font-weight:900;color:#ef4444;letter-spacing:.05em;text-transform:uppercase;">EP REWARDS CLUB</div>
+      <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.2em;text-transform:uppercase;margin-top:3px;">MEMBER CARD</div>
+      <div style="width:36px;height:2px;background:rgba(255,255,255,.3);margin:10px 0;"></div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div>
+          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member</div>
+          <div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;">${name}</div>
+        </div>
+        <div>
+          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member ID</div>
+          <div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;letter-spacing:.08em;">${memberId}</div>
+        </div>
+        <div>
+          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Member Type</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+            <span style="font-size:.88rem;font-weight:700;color:#fff;">${memberType}</span>
+            <span style="width:8px;height:8px;border-radius:50%;background:${typeDot};display:inline-block;flex-shrink:0;"></span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:.52rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:.14em;text-transform:uppercase;">Valid Thru</div>
+          <div style="font-size:.88rem;font-weight:700;color:#fff;margin-top:1px;">${validLine}</div>
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;right:0;top:0;bottom:0;width:44%;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:70px;z-index:2;">
+      <div style="width:90px;height:90px;border-radius:50%;border:3.5px solid #f97316;overflow:hidden;
+        display:flex;align-items:center;justify-content:center;background:#1a3a7a;flex-shrink:0;">
+        ${photoInner}
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:1.1rem;font-weight:900;color:#0f172a;letter-spacing:.08em;">EP HUB</div>
+        <div style="font-size:.5rem;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase;">EP LOCAL PRO AI</div>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:68px;
+      background:rgba(8,15,50,.9);display:flex;align-items:center;padding:0 18px;gap:10px;z-index:3;">
+      <div style="font-size:1.6rem;font-weight:900;color:#fbbf24;line-height:1;">${discount}%</div>
+      <div style="flex:1;">
+        <div style="font-size:.7rem;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.05em;">DISCOUNT</div>
+        <div style="font-size:.55rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;">Exclusive Member Benefit</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+        <img src="${qrUrl}" alt="QR" style="width:48px;height:48px;border-radius:3px;background:#fff;" />
+        <span style="font-size:.45rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.06em;">Verify user</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Preview update ──
+window._rcUpdatePreview = function() {
+  const wrap = document.getElementById('rcPreviewCard');
+  if (!wrap) return;
+
+  const data = {
+    memberName:      document.getElementById('rcMemberName')?.value?.trim() || '',
+    memberId:        document.getElementById('rcMemberId')?.value?.trim()   || '',
+    memberType:      document.getElementById('rcMemberType')?.value         || 'Gold',
+    discountPercent: parseInt(document.getElementById('rcDiscount')?.value  || '10'),
+    validFrom:       document.getElementById('rcValidFrom')?.value?.trim()  || '',
+    validThru:       document.getElementById('rcValidThru')?.value?.trim()  || '',
+    photoUrl:        _rcPreviewPhotoUrl || null
+  };
+
+  wrap.innerHTML = _rcRenderCardHTML(data);
+
+  // Scale the preview to fit the container
+  const container = wrap.closest('.rc-preview-scale-wrap');
+  if (container) {
+    const avail = container.clientWidth || 320;
+    const s = Math.min(1, avail / 580);
+    wrap.style.transform       = `scale(${s})`;
+    wrap.style.marginBottom    = `${-(340 * (1 - s))}px`;
+    wrap.style.transformOrigin = 'top center';
+  }
+};
+
+// ── Generate random member ID ──
+window._rcGenId = function() {
+  const id = String(Math.floor(100000 + Math.random() * 900000));
+  const el = document.getElementById('rcMemberId');
+  if (el) { el.value = id; window._rcUpdatePreview(); }
+};
+
+// ── Photo file picker ──
+window._rcPreviewPhoto = function(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    _rcPreviewPhotoUrl = e.target.result;
+    const thumb = document.getElementById('rcPhotoThumb');
+    const row   = document.getElementById('rcPhotoPreviewRow');
+    const lbl   = document.getElementById('rcPhotoName');
+    if (thumb) thumb.src = e.target.result;
+    if (row)  row.style.display  = 'flex';
+    if (lbl)  lbl.textContent    = file.name;
+    window._rcUpdatePreview();
+  };
+  reader.readAsDataURL(file);
+};
+
+// ── Save (create or update) ──
+window._rcSaveCard = async function() {
+  const saveBtn = document.getElementById('rcSaveBtn');
+  const memberName = document.getElementById('rcMemberName')?.value?.trim();
+  if (!memberName) { showToast('Member name is required.', 'error'); return; }
+
+  saveBtn.textContent = 'Saving…'; saveBtn.disabled = true;
+  try {
+    // Upload photo if newly selected (data URL)
+    let photoUrl = _rcPreviewPhotoUrl;
+    if (photoUrl && photoUrl.startsWith('data:')) {
+      const fileInput = document.getElementById('rcPhoto');
+      const file = fileInput?.files[0];
+      if (file) {
+        const ext  = file.name.split('.').pop();
+        const path = `reward_cards/${Date.now()}_${Math.random().toString(36).substring(2)}.${ext}`;
+        const ref  = storageRef(storage, path);
+        await uploadBytes(ref, file, { contentType: file.type });
+        photoUrl = await getDownloadURL(ref);
+      }
+    }
+
+    const memberId   = document.getElementById('rcMemberId')?.value?.trim() || String(Math.floor(100000 + Math.random() * 900000));
+    const assignUser = document.getElementById('rcAssignUser')?.value?.trim() || null;
+
+    // Look up assigned user UID
+    let assignedUserId = null;
+    if (assignUser) {
+      const uSnap = await getDocs(query(collection(db, 'owners'), where('username', '==', assignUser), limit(1)));
+      if (!uSnap.empty) assignedUserId = uSnap.docs[0].id;
+    }
+
+    const cardData = {
+      memberName,
+      memberId,
+      memberType:      document.getElementById('rcMemberType')?.value         || 'Gold',
+      discountPercent: parseInt(document.getElementById('rcDiscount')?.value  || '10'),
+      validFrom:       document.getElementById('rcValidFrom')?.value?.trim()  || null,
+      validThru:       document.getElementById('rcValidThru')?.value?.trim()  || null,
+      assignedUsername: assignUser,
+      assignedUserId,
+      photoUrl: (photoUrl && !photoUrl.startsWith('data:')) ? photoUrl : null,
+      status:    'active',
+      updatedAt: serverTimestamp()
+    };
+
+    const existingId   = document.getElementById('rcCardId')?.value;
+    const pendingReqId = document.getElementById('rcPendingReqId')?.value;
+
+    let newCardId = existingId;
+    if (existingId) {
+      await updateDoc(doc(db, 'reward_cards', existingId), cardData);
+      showToast('Card updated!');
+    } else {
+      cardData.createdAt = serverTimestamp();
+      const ref = await addDoc(collection(db, 'reward_cards'), cardData);
+      newCardId = ref.id;
+      showToast('Card created!');
+    }
+
+    // Mark pending request as approved
+    if (pendingReqId) {
+      await updateDoc(doc(db, 'reward_requests', pendingReqId), {
+        status: 'approved', cardId: newCardId, approvedAt: serverTimestamp()
+      });
+      document.getElementById('rcPendingReqId').value = '';
+      _rcLoadPending();
+    }
+
+    _rcClearForm();
+    _rcLoadAllCards();
+  } catch (err) {
+    console.error('_rcSaveCard', err);
+    showToast('Failed: ' + err.message, 'error');
+  } finally {
+    saveBtn.textContent = '🎫 Save Card'; saveBtn.disabled = false;
+  }
+};
+
+// ── Clear form ──
+window._rcClearForm = function() {
+  document.getElementById('rcCardId').value       = '';
+  document.getElementById('rcPendingReqId').value = '';
+  document.getElementById('rcMemberName').value   = '';
+  document.getElementById('rcMemberId').value     = '';
+  document.getElementById('rcMemberType').value   = 'Gold';
+  document.getElementById('rcDiscount').value     = '10';
+  document.getElementById('rcValidFrom').value    = '';
+  document.getElementById('rcValidThru').value    = '';
+  document.getElementById('rcAssignUser').value   = '';
+  const photo = document.getElementById('rcPhoto');
+  if (photo) photo.value = '';
+  document.getElementById('rcPhotoPreviewRow').style.display = 'none';
+  document.getElementById('rcFormTitle').textContent         = 'Create Reward Card';
+  document.getElementById('rcCancelEditBtn').style.display   = 'none';
+  _rcPreviewPhotoUrl = null;
+  window._rcUpdatePreview();
+};
+
+// ── Edit card (pre-fill form) ──
+window._rcEditCard = function(id) {
+  const card = _rcCardsCache[id];
+  if (!card) return;
+  document.getElementById('rcCardId').value     = id;
+  document.getElementById('rcMemberName').value = card.memberName      || '';
+  document.getElementById('rcMemberId').value   = card.memberId        || '';
+  document.getElementById('rcMemberType').value = card.memberType      || 'Gold';
+  document.getElementById('rcDiscount').value   = card.discountPercent || 10;
+  document.getElementById('rcValidFrom').value  = card.validFrom       || '';
+  document.getElementById('rcValidThru').value  = card.validThru       || '';
+  document.getElementById('rcAssignUser').value = card.assignedUsername || '';
+  _rcPreviewPhotoUrl = card.photoUrl || null;
+  const row   = document.getElementById('rcPhotoPreviewRow');
+  const thumb = document.getElementById('rcPhotoThumb');
+  if (card.photoUrl) {
+    if (thumb) thumb.src = card.photoUrl;
+    if (row)   row.style.display = 'flex';
+  } else {
+    if (row)   row.style.display = 'none';
+  }
+  document.getElementById('rcFormTitle').textContent       = 'Edit Reward Card';
+  document.getElementById('rcCancelEditBtn').style.display = 'inline-flex';
+  window._rcUpdatePreview();
+  document.querySelector('[data-section="reward-cards"]')?.scrollIntoView({ behavior: 'smooth' });
+};
+
+// ── Delete card ──
+window._rcDeleteCard = async function(id) {
+  if (!confirm('Delete this reward card? This cannot be undone.')) return;
+  try {
+    await deleteDoc(doc(db, 'reward_cards', id));
+    delete _rcCardsCache[id];
+    showToast('Card deleted.');
+    _rcLoadAllCards();
+  } catch (err) {
+    showToast('Delete failed: ' + err.message, 'error');
+  }
+};
+
+// ── Print card ──
+window._rcPrintCard = function(id, source) {
+  const card = (source === 'preview')
+    ? {
+        memberName:      document.getElementById('rcMemberName')?.value?.trim() || '',
+        memberId:        document.getElementById('rcMemberId')?.value?.trim()   || '',
+        memberType:      document.getElementById('rcMemberType')?.value         || 'Gold',
+        discountPercent: parseInt(document.getElementById('rcDiscount')?.value  || '10'),
+        validFrom:       document.getElementById('rcValidFrom')?.value?.trim()  || '',
+        validThru:       document.getElementById('rcValidThru')?.value?.trim()  || '',
+        photoUrl:        _rcPreviewPhotoUrl || null
+      }
+    : _rcCardsCache[id];
+  if (!card) return;
+  const html = _rcRenderCardHTML(card);
+  const win  = window.open('', '_blank', 'width=720,height=520');
+  win.document.write(`<!DOCTYPE html><html><head><title>Reward Card — Print</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
+    body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#f1f5f9;padding:30px;gap:16px;}
+    @media print{body{background:#fff;padding:0;}.no-print{display:none!important;}}</style>
+  </head><body>${html}
+    <div class="no-print">
+      <button onclick="window.print()" style="padding:10px 28px;background:#1a237e;color:#fff;border:none;border-radius:8px;font-size:.9rem;cursor:pointer;">🖨️ Print</button>
+    </div>
+  </body></html>`);
+  win.document.close();
+};
+
+// ── Share card ──
+window._rcShareCard = async function(id) {
+  const card = _rcCardsCache[id];
+  if (!card) return;
+  const text = `🎫 EP Rewards Club Member Card\n\nMember: ${card.memberName}\nMember ID: ${card.memberId}\nType: ${card.memberType}\nDiscount: ${card.discountPercent}%\nValid Thru: ${card.validThru || '—'}\n\nEP Local Pro AI — Your exclusive member benefit`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'EP Rewards Club Card', text }); return; } catch (e) {}
+  }
+  navigator.clipboard.writeText(text)
+    .then(() => showToast('Card info copied!'))
+    .catch(() => showToast('Could not copy.', 'error'));
+};
+
+// ── Load all cards ──
+window._rcLoadAllCards = async function() {
+  const wrap    = document.getElementById('rcAllCards');
+  const countEl = document.getElementById('rcAllCount');
+  if (!wrap) return;
+  wrap.innerHTML = '<div class="empty-state"><p>Loading…</p></div>';
+  _rcCardsCache  = {};
+  try {
+    const snap = await getDocs(query(collection(db, 'reward_cards'), orderBy('createdAt', 'desc')));
+    if (countEl) countEl.textContent = snap.size ? `(${snap.size})` : '';
+    if (snap.empty) { wrap.innerHTML = '<div class="empty-state"><p>No reward cards created yet.</p></div>'; return; }
+
+    const grid = document.createElement('div');
+    grid.className = 'rc-cards-grid';
+
+    snap.forEach(d => {
+      const id   = d.id;
+      const card = d.data();
+      _rcCardsCache[id] = card;
+
+      const scaledCard = document.createElement('div');
+      scaledCard.style.cssText = 'transform-origin:top center;flex-shrink:0;';
+
+      const item = document.createElement('div');
+      item.className = 'rc-card-item';
+
+      const preview = document.createElement('div');
+      preview.className = 'rc-card-item-preview';
+      const scaleWrap = document.createElement('div');
+      scaleWrap.style.cssText = 'overflow:hidden;width:100%;display:flex;justify-content:center;';
+      const inner = document.createElement('div');
+      inner.innerHTML = _rcRenderCardHTML(card);
+      inner.style.cssText = 'transform-origin:top center;flex-shrink:0;';
+      scaleWrap.appendChild(inner);
+      preview.appendChild(scaleWrap);
+
+      // Scale after inserted
+      requestAnimationFrame(() => {
+        const avail = scaleWrap.clientWidth || 280;
+        const s = Math.min(1, avail / 580);
+        inner.style.transform    = `scale(${s})`;
+        inner.style.marginBottom = `${-(340 * (1 - s))}px`;
+      });
+
+      const info = document.createElement('div');
+      info.className = 'rc-card-item-info';
+      info.innerHTML = `
+        <div class="rc-card-item-name">${card.memberName || '—'}</div>
+        <div class="rc-card-item-meta">${card.memberType || ''} · ID: ${card.memberId || '—'} · ${card.discountPercent || 0}% off</div>
+        ${card.assignedUsername ? `<div class="rc-card-item-meta" style="color:#4f46e5;">@${card.assignedUsername}</div>` : ''}
+        <div class="rc-card-item-actions">
+          <button class="btn-sm" onclick="window._rcShareCard('${id}')">📤 Share</button>
+          <button class="btn-sm" onclick="window._rcPrintCard('${id}')">🖨️ Print</button>
+          <button class="btn-sm" onclick="window._rcEditCard('${id}')">✏️ Edit</button>
+          <button class="btn-sm btn-xs danger" onclick="window._rcDeleteCard('${id}')">🗑️ Delete</button>
+        </div>`;
+
+      item.appendChild(preview);
+      item.appendChild(info);
+      grid.appendChild(item);
+    });
+
+    wrap.innerHTML = '';
+    wrap.appendChild(grid);
+  } catch (err) {
+    console.error('_rcLoadAllCards', err);
+    wrap.innerHTML = `<div class="empty-state" style="color:#ef4444;"><p>${err.message}</p></div>`;
+  }
+};
+
+function _rcLoadAllCards() { window._rcLoadAllCards(); }
+
+// ── Load pending requests ──
+window._rcLoadPending = async function() {
+  const wrap    = document.getElementById('rcPendingList');
+  const countEl = document.getElementById('rcPendingCount');
+  if (!wrap) return;
+  wrap.innerHTML = '<div class="empty-state"><p>Loading…</p></div>';
+  _rcReqsCache   = {};
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'reward_requests'),
+      where('status', '==', 'pending'),
+      orderBy('requestedAt', 'desc')
+    ));
+    if (countEl) countEl.textContent = snap.size ? `(${snap.size})` : '';
+    if (snap.empty) { wrap.innerHTML = '<div class="empty-state"><p>No pending requests.</p></div>'; return; }
+
+    wrap.innerHTML = '';
+    snap.forEach(d => {
+      const req = d.data();
+      _rcReqsCache[d.id] = req;
+      const dateStr = req.requestedAt?.toDate
+        ? req.requestedAt.toDate().toLocaleDateString()
+        : '—';
+      const item = document.createElement('div');
+      item.className = 'rc-req-item';
+      item.innerHTML = `
+        <div class="rc-req-info">
+          <div class="rc-req-name">${req.requesterName || req.requesterUsername || '—'}</div>
+          <div class="rc-req-meta">@${req.requesterUsername || '—'} · Requested ${dateStr}</div>
+        </div>
+        <div class="rc-req-actions">
+          <button class="btn-sm btn-pm-success" onclick="window._rcApproveRequest('${d.id}')">✓ Create Card</button>
+          <button class="btn-sm" style="color:#ef4444;" onclick="window._rcRejectRequest('${d.id}')">✕ Reject</button>
+        </div>`;
+      wrap.appendChild(item);
+    });
+  } catch (err) {
+    console.error('_rcLoadPending', err);
+    wrap.innerHTML = `<div class="empty-state" style="color:#ef4444;"><p>${err.message}</p></div>`;
+  }
+};
+
+function _rcLoadPending() { window._rcLoadPending(); }
+
+// ── Approve request (pre-fill form) ──
+window._rcApproveRequest = function(reqId) {
+  const req = _rcReqsCache[reqId];
+  if (!req) return;
+  document.getElementById('rcMemberName').value   = req.requesterName || req.requesterUsername || '';
+  document.getElementById('rcAssignUser').value   = req.requesterUsername || '';
+  document.getElementById('rcMemberId').value     = String(Math.floor(100000 + Math.random() * 900000));
+  document.getElementById('rcPendingReqId').value = reqId;
+  document.getElementById('rcFormTitle').textContent       = 'Create Card for Request';
+  document.getElementById('rcCancelEditBtn').style.display = 'inline-flex';
+  window._rcUpdatePreview();
+  document.querySelector('[data-section="reward-cards"]')?.scrollIntoView({ behavior: 'smooth' });
+  showToast('Form pre-filled — complete and save to approve the request.');
+};
+
+// ── Reject request ──
+window._rcRejectRequest = async function(reqId) {
+  if (!confirm('Reject this request?')) return;
+  try {
+    await updateDoc(doc(db, 'reward_requests', reqId), { status: 'rejected', rejectedAt: serverTimestamp() });
+    showToast('Request rejected.');
+    _rcLoadPending();
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+};

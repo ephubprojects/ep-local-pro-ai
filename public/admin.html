@@ -69,6 +69,9 @@
     <a data-nav="profile">
       <span class="nav-icon">👤</span> Profile
     </a>
+    <a data-nav="reward-cards">
+      <span class="nav-icon">🎫</span> Reward Cards
+    </a>
     <a data-nav="settings">
       <span class="nav-icon">⚙️</span> Settings
     </a>
@@ -1484,6 +1487,116 @@
       </div>
 
     </div><!-- /settings -->
+
+
+    <!-- ════════════ SECTION: Reward Cards ════════════ -->
+    <div data-section="reward-cards" class="hidden">
+
+      <!-- Create / Edit + Preview -->
+      <div class="rc-two-col">
+
+        <!-- Form -->
+        <div class="section-card">
+          <div class="section-card-header">
+            <h2 id="rcFormTitle">Create Reward Card</h2>
+            <button class="btn-sm" onclick="window._rcClearForm()">↺ New</button>
+          </div>
+          <input type="hidden" id="rcCardId" />
+          <input type="hidden" id="rcPendingReqId" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rcMemberName">Member Name *</label>
+              <input type="text" id="rcMemberName" placeholder="Jane Doe" oninput="window._rcUpdatePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="rcMemberId">Member ID</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="text" id="rcMemberId" placeholder="Auto-generated" oninput="window._rcUpdatePreview()" style="flex:1;" />
+                <button class="btn-sm" onclick="window._rcGenId()" title="Generate ID">🎲</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rcMemberType">Member Type</label>
+              <select id="rcMemberType" onchange="window._rcUpdatePreview()">
+                <option value="Gold">Gold</option>
+                <option value="Platinum">Platinum</option>
+                <option value="Silver">Silver</option>
+                <option value="Bronze">Bronze</option>
+                <option value="Standard">Standard</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="rcDiscount">Discount %</label>
+              <input type="number" id="rcDiscount" min="1" max="100" value="10" placeholder="10" oninput="window._rcUpdatePreview()" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rcValidFrom">Valid From (Year)</label>
+              <input type="number" id="rcValidFrom" placeholder="2026" oninput="window._rcUpdatePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="rcValidThru">Valid Thru (Year)</label>
+              <input type="number" id="rcValidThru" placeholder="2027" oninput="window._rcUpdatePreview()" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:4px;">
+            <label for="rcAssignUser">Assign to Username</label>
+            <input type="text" id="rcAssignUser" placeholder="username (optional)" />
+          </div>
+          <div class="form-group" style="margin-top:4px;">
+            <label for="rcPhoto">Member Photo</label>
+            <input type="file" id="rcPhoto" accept="image/*" onchange="window._rcPreviewPhoto(this)" />
+            <div id="rcPhotoPreviewRow" style="display:none;margin-top:6px;align-items:center;gap:8px;">
+              <img id="rcPhotoThumb" src="" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0;" />
+              <span id="rcPhotoName" style="font-size:0.8rem;color:#64748b;"></span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+            <button class="btn-primary" id="rcSaveBtn" onclick="window._rcSaveCard()">🎫 Save Card</button>
+            <button class="btn-sm" id="rcCancelEditBtn" onclick="window._rcClearForm()" style="display:none;">Cancel Edit</button>
+          </div>
+        </div><!-- /form card -->
+
+        <!-- Preview -->
+        <div class="section-card">
+          <div class="section-card-header">
+            <h2>Card Preview</h2>
+          </div>
+          <div class="rc-preview-outer">
+            <div class="rc-preview-scale-wrap">
+              <div id="rcPreviewCard"></div>
+            </div>
+            <div class="rc-preview-actions">
+              <button class="btn-sm" onclick="window._rcPrintCard(null, 'preview')">🖨️ Print</button>
+            </div>
+          </div>
+        </div><!-- /preview card -->
+
+      </div><!-- /rc-two-col -->
+
+      <!-- Pending Requests -->
+      <div class="section-card">
+        <div class="section-card-header">
+          <h2>Pending Requests <span id="rcPendingCount" class="stat-trend" style="font-size:0.8rem;"></span></h2>
+          <button class="btn-sm" onclick="window._rcLoadPending()">↺ Refresh</button>
+        </div>
+        <div id="rcPendingList"><div class="empty-state"><p>Loading…</p></div></div>
+      </div>
+
+      <!-- All Cards -->
+      <div class="section-card">
+        <div class="section-card-header">
+          <h2>All Reward Cards <span id="rcAllCount" class="stat-trend" style="font-size:0.8rem;"></span></h2>
+          <button class="btn-sm" onclick="window._rcLoadAllCards()">↺ Refresh</button>
+        </div>
+        <div id="rcAllCards"><div class="empty-state"><p>Loading…</p></div></div>
+      </div>
+
+    </div><!-- /reward-cards -->
+
 
   </div><!-- /admin-content -->
 </main>
