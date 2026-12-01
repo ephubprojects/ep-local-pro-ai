@@ -1795,9 +1795,12 @@
       ['#chatContactEmail',            'placeholder'],
     ];
 
-    const CACHE_KEY = 'ep_trans_es_v1';
+    const CACHE_KEY = 'ep_trans_es_v2';
     const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
-    let _originals  = null;
+    // Remove stale v1 cache
+    try { localStorage.removeItem('ep_trans_es_v1'); } catch {}
+
+    let _entries = null; // [{ text, origHtml }] per TARGETS entry
 
     function getCache() {
       try {
@@ -1806,31 +1809,49 @@
         const c = JSON.parse(raw);
         if (Date.now() - c.ts > CACHE_TTL) { localStorage.removeItem(CACHE_KEY); return null; }
         return c.translated;
-      } catch { return null; }
+      } catch (e) { return null; }
     }
 
-    function saveCache(originals, translated) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), originals, translated })); } catch {}
+    function saveCache(translated) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), translated })); } catch (e) {}
     }
 
-    function collectTexts() {
+    // Collect plain text (for DeepL) + original HTML (for EN restore)
+    function collectSource() {
       return TARGETS.map(function (t) {
-        var el = document.querySelector(t[0]);
-        if (!el) return '';
-        return t[1] ? (el.getAttribute(t[1]) || '') : el.innerHTML;
+        var el   = document.querySelector(t[0]);
+        var attr = t[1];
+        if (!el) return { text: '', origHtml: '' };
+        if (attr) { var v = el.getAttribute(attr) || ''; return { text: v, origHtml: v }; }
+        return { text: (el.innerText || el.textContent || '').trim(), origHtml: el.innerHTML };
       });
     }
 
-    function applyTexts(texts) {
+    // Apply Spanish translations to DOM
+    function applyES(entries, translated) {
       TARGETS.forEach(function (t, i) {
         var el  = document.querySelector(t[0]);
-        var val = texts[i];
+        var val = (translated[i] || '').trim();
         if (!el || !val) return;
-        if (t[1]) el.setAttribute(t[1], val);
-        else      el.innerHTML = val;
+        if (t[1]) { el.setAttribute(t[1], val); return; }
+        // Escape then restore line breaks
+        el.innerHTML = val
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/\n/g, '<br>');
       });
     }
 
+    // Restore English from stored originals
+    function applyEN(entries) {
+      TARGETS.forEach(function (t, i) {
+        var el = document.querySelector(t[0]);
+        if (!el) return;
+        if (t[1]) el.setAttribute(t[1], entries[i].origHtml);
+        else      el.innerHTML = entries[i].origHtml;
+      });
+    }
+
+    // Call DeepL via Netlify function in parallel 50-item batches
     async function fetchBatched(texts) {
       var batches = [], size = 50;
       for (var i = 0; i < texts.length; i += size) batches.push(texts.slice(i, i + size));
@@ -1838,11 +1859,24 @@
         return fetch('/.netlify/functions/translate-page', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ texts: batch, target_lang: 'ES', tag_handling: 'html' })
-        }).then(function (r) { return r.json(); })
-          .then(function (d) { return d.translations || batch; });
+          body: JSON.stringify({ texts: batch, target_lang: 'ES' })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('translate-page HTTP ' + r.status);
+          return r.json();
+        }).then(function (d) {
+          if (!Array.isArray(d.translations)) throw new Error('Bad response: ' + JSON.stringify(d).slice(0, 100));
+          return d.translations;
+        });
       }));
       return [].concat.apply([], results);
+    }
+
+    function showToast(msg) {
+      var el = document.createElement('div');
+      el.style.cssText = 'position:fixed;bottom:90px;right:28px;background:#ef4444;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;z-index:99999;box-shadow:0 4px 16px rgba(0,0,0,.2);';
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { el.remove(); }, 4000);
     }
 
     window.setLanguage = async function (lang) {
@@ -1852,37 +1886,42 @@
       document.documentElement.lang = lang;
 
       if (lang === 'en') {
-        if (_originals) applyTexts(_originals);
+        if (_entries) applyEN(_entries);
         return;
       }
 
-      /* — Spanish — */
+      /* ── Spanish ── */
       var cached = getCache();
-      if (cached) { _originals = _originals || collectTexts(); applyTexts(cached); return; }
+      if (cached) {
+        _entries = _entries || collectSource();
+        applyES(_entries, cached);
+        return;
+      }
 
-      /* Loading state */
       var esBtn = document.getElementById('langBtnES');
       esBtn.textContent = '…';
       esBtn.disabled = true;
 
-      _originals = collectTexts();
+      _entries = collectSource();
+      var sourceTexts = _entries.map(function (e) { return e.text; });
 
       try {
-        var translated = await fetchBatched(_originals);
-        saveCache(_originals, translated);
-        applyTexts(translated);
+        var translated = await fetchBatched(sourceTexts);
+        saveCache(translated);
+        applyES(_entries, translated);
       } catch (e) {
-        console.error('Translation error:', e);
+        console.error('Translation failed:', e);
         document.getElementById('langBtnEN').classList.add('active');
         document.getElementById('langBtnES').classList.remove('active');
         localStorage.setItem('lang', 'en');
+        showToast('Translation unavailable. Please try again.');
       } finally {
         esBtn.textContent = '🇪🇸 ES';
         esBtn.disabled = false;
       }
     };
 
-    /* Init — restore saved language */
+    /* Init */
     var saved = localStorage.getItem('lang') || (navigator.language.startsWith('es') ? 'es' : 'en');
     document.getElementById('langBtn' + saved.toUpperCase()).classList.add('active');
     if (saved === 'es') setLanguage('es');
