@@ -7130,3 +7130,100 @@ window._rcRejectRequest = async function(reqId) {
     showToast('Error: ' + err.message, 'error');
   }
 };
+
+// ════════════════════════════════════════════════════════════════
+// PRICING EDITOR
+// ════════════════════════════════════════════════════════════════
+
+const DEFAULT_PRICING = {
+  plan1: {
+    name: 'EP Local Pro Standard',
+    price: 49,
+    badge: '',
+    features: [
+      '📍 Miles Tracker',
+      '🎥 Virtual Meetings — up to 100 Attendees',
+      '🛍️ EP AI Market — 50 Preloaded Products',
+      '🌐 Landing Page',
+      '📅 Dynamic Calendar',
+      '🔔 EP HUB Reminder',
+      '💳 Digital Business Card',
+      '🧾 Invoices, Contracts, Estimates & Receipts',
+      '🏗️ Job Estimator'
+    ]
+  },
+  plan2: {
+    name: 'EP Local Pro Plus',
+    price: 279,
+    badge: 'Most Popular',
+    features: [
+      '✅ Everything in EP Local Pro Standard',
+      '🎥 Virtual Meetings — 100+ Attendees',
+      '🛍️ EP AI Market — 100 Preloaded Products',
+      '⌨️ AI Typer',
+      '🤖 AI Virtual Receptionist',
+      '🎯 Leads Generator Access',
+      '📆 Event Organizer'
+    ]
+  }
+};
+
+async function _adminLoadPricing() {
+  try {
+    const snap = await getDoc(doc(db, 'config', 'pricing'));
+    const data = snap.exists() ? snap.data() : DEFAULT_PRICING;
+    const p1 = data.plan1 || DEFAULT_PRICING.plan1;
+    const p2 = data.plan2 || DEFAULT_PRICING.plan2;
+
+    document.getElementById('pricePlanName1').value     = p1.name    || '';
+    document.getElementById('pricePlanPrice1').value    = p1.price   || '';
+    document.getElementById('pricePlanBadge1').value    = p1.badge   || '';
+    document.getElementById('pricePlanFeatures1').value = (p1.features || []).join('\n');
+
+    document.getElementById('pricePlanName2').value     = p2.name    || '';
+    document.getElementById('pricePlanPrice2').value    = p2.price   || '';
+    document.getElementById('pricePlanBadge2').value    = p2.badge   || '';
+    document.getElementById('pricePlanFeatures2').value = (p2.features || []).join('\n');
+  } catch (e) {
+    console.warn('Could not load pricing:', e.message);
+  }
+}
+
+window._adminSavePricing = async function() {
+  const msgEl = document.getElementById('pricingSaveMsg');
+
+  const plan1 = {
+    name:     document.getElementById('pricePlanName1').value.trim(),
+    price:    parseFloat(document.getElementById('pricePlanPrice1').value) || 0,
+    badge:    document.getElementById('pricePlanBadge1').value.trim(),
+    features: document.getElementById('pricePlanFeatures1').value.split('\n').map(f => f.trim()).filter(Boolean)
+  };
+  const plan2 = {
+    name:     document.getElementById('pricePlanName2').value.trim(),
+    price:    parseFloat(document.getElementById('pricePlanPrice2').value) || 0,
+    badge:    document.getElementById('pricePlanBadge2').value.trim(),
+    features: document.getElementById('pricePlanFeatures2').value.split('\n').map(f => f.trim()).filter(Boolean)
+  };
+
+  if (!plan1.name || !plan2.name) {
+    msgEl.textContent = 'Plan names are required.';
+    msgEl.style.cssText = 'display:block;background:#fef2f2;color:#ef4444;border:1px solid #fecaca;padding:10px 14px;border-radius:8px;font-size:0.85rem;';
+    return;
+  }
+
+  try {
+    await setDoc(doc(db, 'config', 'pricing'), { plan1, plan2, updatedAt: serverTimestamp() });
+    msgEl.textContent = '✓ Pricing updated! Homepage will reflect changes immediately.';
+    msgEl.style.cssText = 'display:block;background:#f0fdf4;color:#10b981;border:1px solid #a7f3d0;padding:10px 14px;border-radius:8px;font-size:0.85rem;';
+    setTimeout(() => { msgEl.style.display = 'none'; }, 4000);
+  } catch (e) {
+    msgEl.textContent = 'Error saving: ' + e.message;
+    msgEl.style.cssText = 'display:block;background:#fef2f2;color:#ef4444;border:1px solid #fecaca;padding:10px 14px;border-radius:8px;font-size:0.85rem;';
+  }
+};
+
+document.querySelectorAll('[data-nav]').forEach(link => {
+  if (link.dataset.nav === 'pricing') {
+    link.addEventListener('click', () => _adminLoadPricing());
+  }
+});

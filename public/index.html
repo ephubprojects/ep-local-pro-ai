@@ -718,13 +718,14 @@
       </div>
       <div class="pricing-grid">
         <!-- Standard -->
-        <div class="pricing-card">
-          <div class="plan-name">EP Local Pro Standard</div>
+        <div class="pricing-card" id="pricingCard1">
+          <div class="plan-badge" id="pricingBadge1" style="display:none"></div>
+          <div class="plan-name" id="pricingName1">EP Local Pro Standard</div>
           <div class="plan-price">
-            <span class="amount">$49</span>
+            <span class="amount" id="pricingPrice1">$49</span>
             <span class="period">/mo</span>
           </div>
-          <ul class="plan-features">
+          <ul class="plan-features" id="pricingFeatures1">
             <li>📍 Miles Tracker</li>
             <li>🎥 Virtual Meetings — up to 100 Attendees</li>
             <li>🛍️ EP AI Market — 50 Preloaded Products</li>
@@ -739,14 +740,14 @@
         </div>
 
         <!-- Pro -->
-        <div class="pricing-card featured">
-          <div class="plan-badge">Most Popular</div>
-          <div class="plan-name">EP Local Pro Plus</div>
+        <div class="pricing-card featured" id="pricingCard2">
+          <div class="plan-badge" id="pricingBadge2">Most Popular</div>
+          <div class="plan-name" id="pricingName2">EP Local Pro Plus</div>
           <div class="plan-price">
-            <span class="amount">$279</span>
+            <span class="amount" id="pricingPrice2">$279</span>
             <span class="period">/mo</span>
           </div>
-          <ul class="plan-features">
+          <ul class="plan-features" id="pricingFeatures2">
             <li>✅ Everything in EP Local Pro Standard</li>
             <li>🎥 Virtual Meetings — 100+ Attendees</li>
             <li>🛍️ EP AI Market — 100 Preloaded Products</li>
@@ -792,6 +793,44 @@
         nav.classList.remove('open');
       }
     });
+  </script>
+
+  <script type="module">
+    import { db } from '/js/firebase.js';
+    import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    function applyPlan(n, plan) {
+      const nameEl     = document.getElementById('pricingName'     + n);
+      const priceEl    = document.getElementById('pricingPrice'    + n);
+      const badgeEl    = document.getElementById('pricingBadge'    + n);
+      const featuresEl = document.getElementById('pricingFeatures' + n);
+      if (!nameEl) return;
+
+      if (plan.name)  nameEl.textContent  = plan.name;
+      if (plan.price !== undefined) priceEl.textContent = '$' + plan.price;
+
+      if (plan.badge) {
+        badgeEl.textContent   = plan.badge;
+        badgeEl.style.display = '';
+      } else {
+        badgeEl.style.display = 'none';
+      }
+
+      if (plan.features && plan.features.length) {
+        featuresEl.innerHTML = plan.features.map(f => `<li>${f}</li>`).join('');
+      }
+    }
+
+    try {
+      const snap = await getDoc(doc(db, 'config', 'pricing'));
+      if (snap.exists()) {
+        const { plan1, plan2 } = snap.data();
+        if (plan1) applyPlan(1, plan1);
+        if (plan2) applyPlan(2, plan2);
+      }
+    } catch (e) {
+      // falls back to hardcoded HTML — silent fail is fine
+    }
   </script>
 </body>
 </html>

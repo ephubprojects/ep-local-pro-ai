@@ -72,6 +72,9 @@
     <a data-nav="reward-cards">
       <span class="nav-icon">🎫</span> Reward Cards
     </a>
+    <a data-nav="pricing">
+      <span class="nav-icon">💰</span> Pricing
+    </a>
     <a data-nav="settings">
       <span class="nav-icon">⚙️</span> Settings
     </a>
@@ -1391,6 +1394,65 @@
       </div>
 
     </div><!-- /material-search -->
+
+    <!-- ════════════ SECTION: Pricing ════════════ -->
+    <div data-section="pricing" class="hidden">
+      <div class="section-card">
+        <div class="section-card-header">
+          <h2>💰 Membership Pricing</h2>
+          <button class="btn-primary-sm" onclick="window._adminSavePricing()">💾 Save Changes</button>
+        </div>
+        <p style="font-size:0.82rem;color:#64748b;margin-bottom:20px;">Changes saved here update the live pricing on the homepage instantly.</p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+
+          <!-- Standard Plan -->
+          <div style="border:2px solid #e2e8f0;border-radius:12px;padding:20px;">
+            <div style="font-size:0.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Plan 1</div>
+            <div class="form-group">
+              <label>Plan Name</label>
+              <input type="text" id="pricePlanName1" placeholder="EP Local Pro Standard" />
+            </div>
+            <div class="form-group">
+              <label>Price ($/mo)</label>
+              <input type="number" id="pricePlanPrice1" placeholder="49" min="0" step="0.01" />
+            </div>
+            <div class="form-group">
+              <label>Badge (leave blank for none)</label>
+              <input type="text" id="pricePlanBadge1" placeholder="" />
+            </div>
+            <div class="form-group">
+              <label>Features <span style="font-size:0.75rem;font-weight:400;color:#94a3b8">(one per line)</span></label>
+              <textarea id="pricePlanFeatures1" rows="10" style="font-size:0.82rem;line-height:1.6;resize:vertical;"></textarea>
+            </div>
+          </div>
+
+          <!-- Pro Plan -->
+          <div style="border:2px solid #4f46e5;border-radius:12px;padding:20px;background:#faf9ff;">
+            <div style="font-size:0.7rem;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Plan 2</div>
+            <div class="form-group">
+              <label>Plan Name</label>
+              <input type="text" id="pricePlanName2" placeholder="EP Local Pro Plus" />
+            </div>
+            <div class="form-group">
+              <label>Price ($/mo)</label>
+              <input type="number" id="pricePlanPrice2" placeholder="279" min="0" step="0.01" />
+            </div>
+            <div class="form-group">
+              <label>Badge (leave blank for none)</label>
+              <input type="text" id="pricePlanBadge2" placeholder="Most Popular" />
+            </div>
+            <div class="form-group">
+              <label>Features <span style="font-size:0.75rem;font-weight:400;color:#94a3b8">(one per line)</span></label>
+              <textarea id="pricePlanFeatures2" rows="10" style="font-size:0.82rem;line-height:1.6;resize:vertical;"></textarea>
+            </div>
+          </div>
+
+        </div>
+
+        <div id="pricingSaveMsg" style="display:none;margin-top:16px;padding:10px 14px;border-radius:8px;font-size:0.85rem;font-weight:500;"></div>
+      </div>
+    </div>
 
     <!-- ════════════ SECTION: Settings ════════════ -->
     <div data-section="settings" class="hidden">
