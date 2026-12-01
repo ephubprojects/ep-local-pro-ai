@@ -534,6 +534,62 @@
       color: #475569;
     }
 
+    .footer-logo-img {
+      width: 80px;
+      height: auto;
+      margin: 0 auto 1.25rem;
+      display: block;
+      border-radius: 10px;
+    }
+
+    .footer-payments {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .footer-payments-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 4px;
+    }
+
+    .pay-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .pay-stripe   { background: #635bff; color: #fff; }
+    .pay-visa     { background: #1a1f71; color: #fff; font-style: italic; }
+    .pay-mc       { background: #eb001b; color: #fff; }
+    .pay-amex     { background: #007bc1; color: #fff; }
+    .pay-discover { background: #f76f20; color: #fff; }
+
+    .footer-disclaimer {
+      max-width: 680px;
+      margin: 0 auto 1.25rem;
+      font-size: 0.72rem;
+      color: #475569;
+      line-height: 1.6;
+    }
+
+    .footer-disclaimer strong {
+      color: #64748b;
+    }
+
     /* ── Responsive ─────────────────────────────────────────────────── */
     @media (max-width: 768px) {
       .nav-links { display: none; }
@@ -765,8 +821,18 @@
   <!-- ── Footer ───────────────────────────────────────────────────────── -->
   <footer>
     <div class="footer-inner">
-      <div class="footer-brand">EP Local Pro AI</div>
-      <div class="footer-tagline">Powered by EP HUB</div>
+      <img src="/assets/logo.png" alt="EP Local Pro AI" class="footer-logo-img">
+      <div class="footer-payments">
+        <span class="footer-payments-label">Secure Payments:</span>
+        <span class="pay-badge pay-stripe">stripe</span>
+        <span class="pay-badge pay-visa">VISA</span>
+        <span class="pay-badge pay-mc">MC</span>
+        <span class="pay-badge pay-amex">AMEX</span>
+        <span class="pay-badge pay-discover">DISCOVER</span>
+      </div>
+      <p class="footer-disclaimer">
+        <strong>Service Disclaimer:</strong> Services are fulfilled by independent local business owners and service professionals. EP Local Pro AI is a technology platform that connects clients with local service providers — we do not employ, endorse, or guarantee the work of any individual provider. Service outcomes may vary. For concerns regarding a completed service, please contact your provider directly or reach out to our support team.
+      </p>
       <div class="footer-links">
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms</a>
