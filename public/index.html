@@ -491,8 +491,7 @@
     footer {
       background: var(--navy);
       color: #94a3b8;
-      padding: 3rem 1.5rem;
-      text-align: center;
+      padding: 3.5rem 1.5rem 2rem;
     }
 
     .footer-inner {
@@ -500,46 +499,97 @@
       margin: 0 auto;
     }
 
-    .footer-brand {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--white);
-      margin-bottom: 0.5rem;
+    .footer-columns {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      gap: 2.5rem 3rem;
+      margin-bottom: 2.5rem;
+      text-align: left;
     }
 
-    .footer-tagline {
-      font-size: 0.8rem;
+    .footer-col-title {
+      font-size: 0.65rem;
+      font-weight: 700;
       color: #64748b;
-      margin-bottom: 1.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.9rem;
     }
+
+    .footer-logo-img {
+      width: 72px;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      margin-bottom: 0.9rem;
+    }
+
+    .footer-company-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 0.2rem;
+    }
+
+    .footer-company-sub {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 0.9rem;
+    }
+
+    .footer-contact-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
+    }
+
+    .footer-contact-row a {
+      color: var(--orange);
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+
+    .footer-contact-row a:hover { opacity: 0.8; }
+
+    .footer-hours-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .footer-hours-row:last-child { border-bottom: none; }
+
+    .footer-hours-day { color: #64748b; }
+
+    .footer-hours-time { color: #cbd5e1; }
+
+    .footer-hours-closed { color: #475569; font-style: italic; }
 
     .footer-links {
       display: flex;
-      justify-content: center;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.5rem;
+      flex-direction: column;
+      gap: 0.6rem;
     }
 
     .footer-links a {
       font-size: 0.8rem;
       color: #94a3b8;
+      text-decoration: none;
       transition: color 0.2s;
     }
 
     .footer-links a:hover { color: var(--white); }
 
-    .footer-copy {
-      font-size: 0.75rem;
-      color: #475569;
-    }
-
-    .footer-logo-img {
-      width: 80px;
-      height: auto;
-      margin: 0 auto 1.25rem;
-      display: block;
-      border-radius: 10px;
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding-top: 1.75rem;
+      text-align: center;
     }
 
     .footer-payments {
@@ -548,7 +598,7 @@
       justify-content: center;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.1rem;
     }
 
     .footer-payments-label {
@@ -579,15 +629,25 @@
     .pay-discover { background: #f76f20; color: #fff; }
 
     .footer-disclaimer {
-      max-width: 680px;
-      margin: 0 auto 1.25rem;
+      max-width: 720px;
+      margin: 0 auto 1.1rem;
       font-size: 0.72rem;
       color: #475569;
       line-height: 1.6;
     }
 
-    .footer-disclaimer strong {
-      color: #64748b;
+    .footer-disclaimer strong { color: #64748b; }
+
+    .footer-copy {
+      font-size: 0.72rem;
+      color: #334155;
+    }
+
+    @media (max-width: 768px) {
+      .footer-columns {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
     }
 
     /* ── Responsive ─────────────────────────────────────────────────── */
@@ -821,24 +881,78 @@
   <!-- ── Footer ───────────────────────────────────────────────────────── -->
   <footer>
     <div class="footer-inner">
-      <img src="/assets/logo.png" alt="EP Local Pro AI" class="footer-logo-img">
-      <div class="footer-payments">
-        <span class="footer-payments-label">Secure Payments:</span>
-        <span class="pay-badge pay-stripe">stripe</span>
-        <span class="pay-badge pay-visa">VISA</span>
-        <span class="pay-badge pay-mc">MC</span>
-        <span class="pay-badge pay-amex">AMEX</span>
-        <span class="pay-badge pay-discover">DISCOVER</span>
+
+      <!-- Three-column company profile row -->
+      <div class="footer-columns">
+
+        <!-- Column 1 — Company profile -->
+        <div>
+          <img src="/assets/logo.png" alt="EP Local Pro AI" class="footer-logo-img">
+          <div class="footer-company-name">EP Local Pro AI</div>
+          <div class="footer-company-sub">A product of EZ PERFIL LLC</div>
+          <div class="footer-contact-row">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <a href="mailto:support@eplocalpro.com">support@eplocalpro.com</a>
+          </div>
+          <div class="footer-contact-row">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Response within 24 hours</span>
+          </div>
+        </div>
+
+        <!-- Column 2 — Business hours -->
+        <div>
+          <div class="footer-col-title">Business Hours</div>
+          <div class="footer-hours-row">
+            <span class="footer-hours-day">Monday – Friday</span>
+            <span class="footer-hours-time">9:00 AM – 6:00 PM</span>
+          </div>
+          <div class="footer-hours-row">
+            <span class="footer-hours-day">Saturday</span>
+            <span class="footer-hours-time">10:00 AM – 4:00 PM</span>
+          </div>
+          <div class="footer-hours-row">
+            <span class="footer-hours-day">Sunday</span>
+            <span class="footer-hours-closed">Closed</span>
+          </div>
+          <div class="footer-hours-row">
+            <span class="footer-hours-day">Holidays</span>
+            <span class="footer-hours-closed">Closed</span>
+          </div>
+        </div>
+
+        <!-- Column 3 — Quick links -->
+        <div>
+          <div class="footer-col-title">Quick Links</div>
+          <div class="footer-links">
+            <a href="/#pricing">Plans &amp; Pricing</a>
+            <a href="/#features">Features</a>
+            <a href="/auth.html">Sign In</a>
+            <a href="/auth.html?signup=1">Create Account</a>
+            <a href="/privacy.html">Privacy Policy</a>
+            <a href="/terms.html">Terms of Service</a>
+            <a href="mailto:support@eplocalpro.com">Contact Support</a>
+          </div>
+        </div>
+
+      </div><!-- /footer-columns -->
+
+      <!-- Bottom bar — payments, disclaimer, copyright -->
+      <div class="footer-bottom">
+        <div class="footer-payments">
+          <span class="footer-payments-label">Secure Payments:</span>
+          <span class="pay-badge pay-stripe">stripe</span>
+          <span class="pay-badge pay-visa">VISA</span>
+          <span class="pay-badge pay-mc">MC</span>
+          <span class="pay-badge pay-amex">AMEX</span>
+          <span class="pay-badge pay-discover">DISCOVER</span>
+        </div>
+        <p class="footer-disclaimer">
+          <strong>Service Disclaimer:</strong> Services are fulfilled by independent local business owners and service professionals. EP Local Pro AI, a product of EZ PERFIL LLC, is a technology platform that connects clients with local service providers — we do not employ, endorse, or guarantee the work of any individual provider. Service outcomes may vary. For concerns regarding a completed service, please contact your provider directly or reach out to our support team.
+        </p>
+        <div class="footer-copy">&copy; 2026 EZ PERFIL LLC · All rights reserved</div>
       </div>
-      <p class="footer-disclaimer">
-        <strong>Service Disclaimer:</strong> Services are fulfilled by independent local business owners and service professionals. EP Local Pro AI, a product of EZ PERFIL LLC, is a technology platform that connects clients with local service providers — we do not employ, endorse, or guarantee the work of any individual provider. Service outcomes may vary. For concerns regarding a completed service, please contact your provider directly or reach out to our support team.
-      </p>
-      <div class="footer-links">
-        <a href="/privacy.html">Privacy Policy</a>
-        <a href="/terms.html">Terms</a>
-        <a href="mailto:support@eplocalpro.com">Contact</a>
-      </div>
-      <div class="footer-copy">&copy; 2026 EZ PERFIL LLC · All rights reserved</div>
+
     </div>
   </footer>
 
