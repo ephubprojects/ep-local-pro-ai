@@ -518,8 +518,7 @@
     import { auth, db } from '/js/firebase.js';
     import {
       signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      sendPasswordResetEmail
+      createUserWithEmailAndPassword
     } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
     import {
       collection, doc,
@@ -731,6 +730,18 @@
           });
         }
 
+        // Fire-and-forget welcome email — don't await so it doesn't block the redirect
+        fetch('/.netlify/functions/send-welcome', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: `${firstName} ${lastName}`,
+            email,
+            bizName: companyName || null,
+            acctType
+          })
+        }).catch(() => {});
+
         window.location.href = acctType === 'personal' ? '/user-dashboard.html' : '/dashboard.html';
       } catch (err) {
         hideSpinner();
@@ -751,12 +762,21 @@
       showSpinner();
 
       try {
-        await sendPasswordResetEmail(auth, email);
+        const res = await fetch('/.netlify/functions/send-password-reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
         hideSpinner();
-        showMessage('signin-message', 'Reset email sent! Check your inbox.', 'success');
-      } catch (err) {
+        if (res.ok) {
+          showMessage('signin-message', 'Reset email sent! Check your inbox.', 'success');
+        } else {
+          const data = await res.json().catch(() => ({}));
+          showMessage('signin-message', data.error || 'Failed to send reset email. Try again.', 'error');
+        }
+      } catch (e) {
         hideSpinner();
-        showMessage('signin-message', friendlyError(err.code), 'error');
+        showMessage('signin-message', 'Network error. Check your connection.', 'error');
       }
     };
 

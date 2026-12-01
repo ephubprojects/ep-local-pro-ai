@@ -10,7 +10,7 @@ const err = (m, c=400) => ({ statusCode: c, headers: CORS, body: JSON.stringify(
 function buildMessage(type, bizName, data = {}) {
   switch (type) {
     case 'new_order':
-      return `New order at ${bizName}! Total: $${Number(data.total || 0).toFixed(2)}. Check your dashboard at eplocalproai.com.`;
+      return `New order at ${bizName}! Total: $${Number(data.total || 0).toFixed(2)}. Check your dashboard at eplocalpro.com.`;
 
     case 'order_ready':
       return `Order #${data.orderNumber || 'N/A'} is READY for ${data.orderType || 'pickup'}!`;
@@ -19,7 +19,7 @@ function buildMessage(type, bizName, data = {}) {
       return `New booking at ${bizName}: ${data.customerName || 'A customer'} on ${data.date || 'TBD'}.`;
 
     case 'account_activated':
-      return `Welcome to EP Local Pro AI! Your ${bizName} AI page is live at eplocalproai.com/${data.slug || ''}.`;
+      return `Welcome to EP Local Pro AI! Your ${bizName} AI page is live at eplocalpro.com/${data.slug || ''}.`;
 
     default:
       return `Notification from ${bizName}: ${data.message || type}`;
@@ -45,7 +45,7 @@ function buildEmailHtml(type, bizName, message, data = {}) {
     }
     if (type === 'account_activated' && data.slug) {
       return `<div style="text-align:center;margin:20px 0;">
-        <a href="https://eplocalproai.com/${data.slug}"
+        <a href="https://eplocalpro.com/${data.slug}"
            style="display:inline-block;background:${accentColor};color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold;">
           View Your AI Page
         </a>
@@ -67,7 +67,7 @@ function buildEmailHtml(type, bizName, message, data = {}) {
       ${extraBlock}
     </div>
     <div style="padding:14px 28px;background:#f8f8f8;border-top:1px solid #eee;text-align:center;font-size:11px;color:#aaa;">
-      EP Local Pro AI &bull; eplocalproai.com
+      EP Local Pro AI &bull; eplocalpro.com
     </div>
   </div>
 </body>
@@ -114,7 +114,7 @@ async function sendEmail(to, subject, html) {
         Authorization: `Bearer ${KEY}`
       },
       body: JSON.stringify({
-        from: 'EP Local Pro AI <noreply@eplocalproai.com>',
+        from: 'EP Local Pro AI <noreply@eplocalpro.com>',
         to: [to],
         subject,
         html

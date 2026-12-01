@@ -32,7 +32,7 @@ exports.handler = async (event) => {
   if (plan)     tokenPayload.plan     = plan;
 
   const inviteToken = Buffer.from(JSON.stringify(tokenPayload)).toString('base64url');
-  const inviteUrl   = `https://eplocalproai.com/auth.html?token=${inviteToken}`;
+  const inviteUrl   = `https://eplocalpro.com/auth.html?token=${inviteToken}`;
 
   return ok({
     inviteToken,

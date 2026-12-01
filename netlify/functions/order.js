@@ -68,7 +68,7 @@ function buildOrderEmailHtml({ bizName, orderId, orderTotal, orderType, customer
       </div>
     </div>
     <div style="background:#f8f8f8;padding:16px 28px;text-align:center;font-size:12px;color:#999;">
-      EP Local Pro AI &bull; eplocalproai.com
+      EP Local Pro AI &bull; eplocalpro.com
     </div>
   </div>
 </body>
@@ -86,7 +86,7 @@ async function sendEmail({ to, subject, html }) {
       Authorization: `Bearer ${KEY}`
     },
     body: JSON.stringify({
-      from: 'EP Local Pro AI <noreply@eplocalproai.com>',
+      from: 'EP Local Pro AI <noreply@eplocalpro.com>',
       to: [to],
       subject,
       html

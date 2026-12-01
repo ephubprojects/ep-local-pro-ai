@@ -42,7 +42,7 @@ exports.handler = async (event) => {
   if (!resendApiKey) return err('Server configuration error: RESEND_API_KEY not set', 500);
 
   const emailPayload = {
-    from: 'EP Local Pro AI <noreply@eplocalproai.com>',
+    from: 'EP Local Pro AI <noreply@eplocalpro.com>',
     to: toEmail,
     subject: `Your AI Business Page is Ready — ${bizName}`,
     html: buildHtml({ toName, bizName, inviteUrl, referrerUsername })
