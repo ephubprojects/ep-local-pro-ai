@@ -14,6 +14,7 @@
       --navy: #0f172a;
       --indigo: #4f46e5;
       --gold: #f59e0b;
+      --orange: #f97316;
       --green: #10b981;
       --red: #ef4444;
       --slate-100: #f1f5f9;
@@ -650,6 +651,181 @@
       }
     }
 
+    /* ── Book a Demo ────────────────────────────────────────────────── */
+    .demo-section {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      padding: 5rem 1.5rem;
+    }
+
+    .demo-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 4rem;
+      align-items: start;
+    }
+
+    .demo-copy .section-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--orange);
+      background: rgba(249,115,22,0.12);
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+    }
+
+    .demo-copy h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+      margin-bottom: 1rem;
+    }
+
+    .demo-copy p {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+    }
+
+    .demo-perks {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .demo-perks li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .demo-perks li::before {
+      content: '';
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      background: rgba(79,70,229,0.25);
+      border-radius: 50%;
+      border: 1.5px solid var(--indigo);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+      background-size: 11px;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+
+    .demo-form-wrap {
+      background: #fff;
+      border-radius: 20px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .demo-form-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.25rem;
+    }
+
+    .demo-form-sub {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-bottom: 1.5rem;
+    }
+
+    .demo-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .demo-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .demo-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .demo-field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--slate-600);
+    }
+
+    .demo-field input,
+    .demo-field select,
+    .demo-field textarea {
+      padding: 0.6rem 0.85rem;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--navy);
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .demo-field input:focus,
+    .demo-field select:focus,
+    .demo-field textarea:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+    }
+
+    .demo-field textarea { resize: vertical; min-height: 80px; }
+
+    .demo-submit {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--indigo);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 0.25rem;
+    }
+
+    .demo-submit:hover { background: #4338ca; }
+    .demo-submit:active { transform: scale(0.98); }
+    .demo-submit:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+    .demo-msg {
+      display: none;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .demo-msg.success { background: #d1fae5; color: #065f46; display: block; }
+    .demo-msg.error   { background: #fee2e2; color: #991b1b; display: block; }
+
+    @media (max-width: 768px) {
+      .demo-inner { grid-template-columns: 1fr; gap: 2.5rem; }
+      .demo-form-row { grid-template-columns: 1fr; }
+      .demo-copy h2 { font-size: 1.6rem; }
+    }
+
     /* ── Responsive ─────────────────────────────────────────────────── */
     @media (max-width: 768px) {
       .nav-links { display: none; }
@@ -690,6 +866,7 @@
         <li><a href="#features">Features</a></li>
         <li><a href="#pricing">Pricing</a></li>
         <li><a href="#how-it-works">Demo</a></li>
+        <li><a href="#book-demo" style="color:var(--orange);font-weight:600;">Book a Demo</a></li>
         <li><a href="/auth.html" class="nav-cta">Get Started</a></li>
       </ul>
       <button class="hamburger" id="hamburger" aria-label="Open menu" onclick="toggleMobileMenu()">
@@ -702,6 +879,7 @@
       <a href="#features" onclick="closeMobileMenu()">Features</a>
       <a href="#pricing" onclick="closeMobileMenu()">Pricing</a>
       <a href="#how-it-works" onclick="closeMobileMenu()">Demo</a>
+      <a href="#book-demo" onclick="closeMobileMenu()" style="color:var(--orange);">Book a Demo</a>
       <a href="/auth.html">Get Started</a>
     </div>
   </nav>
@@ -878,6 +1056,114 @@
     </div>
   </section>
 
+  <!-- ── Book a Demo ─────────────────────────────────────────────────── -->
+  <section class="demo-section" id="book-demo">
+    <div class="demo-inner">
+
+      <!-- Left — copy -->
+      <div class="demo-copy">
+        <span class="section-label">Free Consultation</span>
+        <h2>See EP Local Pro AI<br>in Action</h2>
+        <p>Book a free 30-minute demo and we'll walk you through how EP Local Pro AI can automate your bookings, orders, invoices, and client communications — tailored to your specific business type.</p>
+        <ul class="demo-perks">
+          <li>Personalized walkthrough for your industry</li>
+          <li>Live AI voice agent demonstration</li>
+          <li>Q&amp;A with a local business specialist</li>
+          <li>No commitment required — 100% free</li>
+          <li>Response within 1 business day</li>
+        </ul>
+      </div>
+
+      <!-- Right — form -->
+      <div class="demo-form-wrap">
+        <div class="demo-form-title">Schedule Your Demo</div>
+        <div class="demo-form-sub">Fill out the form and we'll be in touch within 24 hours.</div>
+
+        <div id="demoMsg" class="demo-msg"></div>
+
+        <form class="demo-form" id="demoForm" onsubmit="submitDemo(event)">
+          <div class="demo-form-row">
+            <div class="demo-field">
+              <label for="demoFirstName">First Name *</label>
+              <input type="text" id="demoFirstName" name="firstName" placeholder="Maria" required>
+            </div>
+            <div class="demo-field">
+              <label for="demoLastName">Last Name *</label>
+              <input type="text" id="demoLastName" name="lastName" placeholder="Garcia" required>
+            </div>
+          </div>
+
+          <div class="demo-form-row">
+            <div class="demo-field">
+              <label for="demoEmail">Email Address *</label>
+              <input type="email" id="demoEmail" name="email" placeholder="you@example.com" required>
+            </div>
+            <div class="demo-field">
+              <label for="demoPhone">Phone Number</label>
+              <input type="tel" id="demoPhone" name="phone" placeholder="(555) 000-0000">
+            </div>
+          </div>
+
+          <div class="demo-field">
+            <label for="demoBizName">Business Name *</label>
+            <input type="text" id="demoBizName" name="bizName" placeholder="Sunrise Plumbing LLC" required>
+          </div>
+
+          <div class="demo-field">
+            <label for="demoBizType">Business Type *</label>
+            <select id="demoBizType" name="bizType" required>
+              <option value="">— Select your industry —</option>
+              <option>Plumbing</option>
+              <option>Electrical</option>
+              <option>HVAC / Air Conditioning</option>
+              <option>Landscaping / Lawn Care</option>
+              <option>Cleaning Services</option>
+              <option>Roofing</option>
+              <option>Painting</option>
+              <option>General Contracting</option>
+              <option>Pest Control</option>
+              <option>Auto Repair</option>
+              <option>Beauty / Salon</option>
+              <option>Fitness / Personal Training</option>
+              <option>Restaurant / Food Service</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="demo-form-row">
+            <div class="demo-field">
+              <label for="demoDate">Preferred Date *</label>
+              <input type="date" id="demoDate" name="preferredDate" required>
+            </div>
+            <div class="demo-field">
+              <label for="demoTime">Preferred Time *</label>
+              <select id="demoTime" name="preferredTime" required>
+                <option value="">— Pick a time —</option>
+                <option>9:00 AM</option>
+                <option>10:00 AM</option>
+                <option>11:00 AM</option>
+                <option>12:00 PM</option>
+                <option>1:00 PM</option>
+                <option>2:00 PM</option>
+                <option>3:00 PM</option>
+                <option>4:00 PM</option>
+                <option>5:00 PM</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="demo-field">
+            <label for="demoMessage">Anything you'd like us to know? (optional)</label>
+            <textarea id="demoMessage" name="message" placeholder="Tell us about your business or what you're hoping to automate..."></textarea>
+          </div>
+
+          <button type="submit" class="demo-submit" id="demoSubmitBtn">Book My Free Demo</button>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
   <!-- ── Footer ───────────────────────────────────────────────────────── -->
   <footer>
     <div class="footer-inner">
@@ -973,6 +1259,58 @@
         nav.classList.remove('open');
       }
     });
+
+    // Set date input min to tomorrow
+    (function () {
+      const dateInput = document.getElementById('demoDate');
+      if (!dateInput) return;
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      dateInput.min = tomorrow.toISOString().split('T')[0];
+    })();
+
+    async function submitDemo(e) {
+      e.preventDefault();
+      const form   = document.getElementById('demoForm');
+      const btn    = document.getElementById('demoSubmitBtn');
+      const msgEl  = document.getElementById('demoMsg');
+
+      const data = {
+        firstName:     form.firstName.value.trim(),
+        lastName:      form.lastName.value.trim(),
+        email:         form.email.value.trim(),
+        phone:         form.phone.value.trim(),
+        bizName:       form.bizName.value.trim(),
+        bizType:       form.bizType.value,
+        preferredDate: form.preferredDate.value,
+        preferredTime: form.preferredTime.value,
+        message:       form.message.value.trim()
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      msgEl.className = 'demo-msg';
+      msgEl.textContent = '';
+
+      try {
+        const res = await fetch('/.netlify/functions/book-demo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Request failed');
+        msgEl.className = 'demo-msg success';
+        msgEl.textContent = '✅ Demo request received! We\'ll be in touch within 1 business day.';
+        form.reset();
+      } catch (err) {
+        msgEl.className = 'demo-msg error';
+        msgEl.textContent = '❌ Something went wrong. Please email us at support@eplocalpro.com';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Book My Free Demo';
+      }
+    }
   </script>
 
   <script type="module">
