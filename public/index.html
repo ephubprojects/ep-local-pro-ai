@@ -1104,6 +1104,30 @@
       .chat-panel { width: calc(100vw - 24px); right: 12px; bottom: 86px; }
       .chat-fab   { right: 16px; bottom: 16px; }
     }
+
+    /* ── Language Toggle ─────────────────────────────────────────────── */
+    .lang-toggle {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 4px;
+      flex-shrink: 0;
+    }
+    .lang-btn {
+      background: none;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.5;
+      font-family: inherit;
+    }
+    .lang-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+    .lang-btn.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
   </style>
 </head>
 <body>
@@ -1121,6 +1145,10 @@
         <li><a href="#book-demo" style="color:var(--orange);font-weight:600;">Book a Demo</a></li>
         <li><a href="/auth.html" class="nav-cta">Get Started</a></li>
       </ul>
+      <div class="lang-toggle" id="langToggle">
+        <button class="lang-btn" id="langBtnEN" onclick="setLanguage('en')">🇺🇸 EN</button>
+        <button class="lang-btn" id="langBtnES" onclick="setLanguage('es')">🇪🇸 ES</button>
+      </div>
       <button class="hamburger" id="hamburger" aria-label="Open menu" onclick="toggleMobileMenu()">
         <span></span>
         <span></span>
@@ -1434,7 +1462,7 @@
           </div>
           <div class="footer-contact-row">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span>Response within 24 hours</span>
+            <span id="footerResponseTime">Response within 24 hours</span>
           </div>
         </div>
 
@@ -1485,7 +1513,7 @@
           <span class="pay-badge pay-amex">AMEX</span>
           <span class="pay-badge pay-discover">DISCOVER</span>
         </div>
-        <p class="footer-disclaimer">
+        <p class="footer-disclaimer" id="footerDisclaimer">
           <strong>Service Disclaimer:</strong> Services are fulfilled by independent local business owners and service professionals. EP Local Pro AI, a product of EZ PERFIL LLC, is a technology platform that connects clients with local service providers — we do not employ, endorse, or guarantee the work of any individual provider. Service outcomes may vary. For concerns regarding a completed service, please contact your provider directly or reach out to our support team.
         </p>
         <div class="footer-copy">&copy; 2026 EZ PERFIL LLC · All rights reserved</div>
@@ -1540,7 +1568,7 @@
       };
 
       btn.disabled = true;
-      btn.textContent = 'Sending…';
+      btn.textContent = window._t ? window._t('demo.sending') : 'Sending…';
       msgEl.className = 'demo-msg';
       msgEl.textContent = '';
 
@@ -1553,14 +1581,14 @@
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Request failed');
         msgEl.className = 'demo-msg success';
-        msgEl.textContent = '✅ Demo request received! We\'ll be in touch within 1 business day.';
+        msgEl.textContent = window._t ? window._t('demo.success') : "✅ Demo request received! We'll be in touch within 1 business day.";
         form.reset();
       } catch (err) {
         msgEl.className = 'demo-msg error';
-        msgEl.textContent = '❌ Something went wrong. Please email us at support@eplocalpro.com';
+        msgEl.textContent = window._t ? window._t('demo.error') : '❌ Something went wrong. Please email us at support@eplocalpro.com';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Book My Free Demo';
+        btn.textContent = window._t ? window._t('demo.btn') : 'Book My Free Demo';
       }
     }
   </script>
@@ -1602,6 +1630,265 @@
       // falls back to hardcoded HTML — silent fail is fine
     }
   </script>
+  <!-- ── Language Engine ──────────────────────────────────────────────── -->
+  <script>
+  (function () {
+    /* JS-only strings used in submitDemo + chat widget */
+    const JS = {
+      en: {
+        'demo.sending':     'Sending…',
+        'demo.success':     "✅ Demo request received! We’ll be in touch within 1 business day.",
+        'demo.error':       '❌ Something went wrong. Please email us at support@eplocalpro.com',
+        'demo.btn':         'Book My Free Demo',
+        'chat.greet':       "Hi there! 👋 I’m **Maya**, your EP Local Pro AI assistant. I can answer questions about our platform, pricing, and features — or help you book a free demo. What can I help you with today?",
+        'chat.error':       'Oops — something went wrong. Please email **support@eplocalpro.com** directly.',
+        'chat.contact.ok':  email => '✅ Got it! Our team will follow up at ' + email,
+      },
+      es: {
+        'demo.sending':     'Enviando…',
+        'demo.success':     '✅ ¡Solicitud de demo recibida! Nos pondremos en contacto en 1 día hábil.',
+        'demo.error':       '❌ Algo salió mal. Por favor escíbenos a support@eplocalpro.com',
+        'demo.btn':         'Reservar Mi Demo Gratis',
+        'chat.greet':       "¡Hola! 👋 Soy **Maya**, tu asistente de EP Local Pro AI. Puedo responder preguntas sobre nuestra plataforma, precios y características — o ayudarte a reservar una demo gratuita. ¿En qué te puedo ayudar hoy?",
+        'chat.error':       'Ups — algo salió mal. Escíbenos a **support@eplocalpro.com** directamente.',
+        'chat.contact.ok':  email => '✅ ¡Listo! Nuestro equipo te escribirá a ' + email,
+      }
+    };
+
+    window._t = function (key) {
+      const lang = localStorage.getItem('lang') || 'en';
+      const val  = (JS[lang] || JS.en)[key] || JS.en[key];
+      if (typeof val === 'function') return val.apply(null, Array.prototype.slice.call(arguments, 1));
+      return val || key;
+    };
+
+    /* DOM targets: [CSS selector, attribute (null = innerHTML)] */
+    const TARGETS = [
+      /* Nav desktop */
+      ['.nav-links li:nth-child(1) a',  null],
+      ['.nav-links li:nth-child(2) a',  null],
+      ['.nav-links li:nth-child(3) a',  null],
+      ['.nav-links li:nth-child(4) a',  null],
+      ['.nav-links li:nth-child(5) a',  null],
+      /* Nav mobile */
+      ['.nav-mobile a:nth-child(1)',    null],
+      ['.nav-mobile a:nth-child(2)',    null],
+      ['.nav-mobile a:nth-child(3)',    null],
+      ['.nav-mobile a:nth-child(4)',    null],
+      ['.nav-mobile a:nth-child(5)',    null],
+      /* Hero */
+      ['.hero-badge',                   null],
+      ['.hero h1',                      null],
+      ['.hero-inner > p',               null],
+      ['.btn-indigo',                   null],
+      ['.btn-outline',                  null],
+      /* Categories */
+      ['.categories .section-label',   null],
+      ['.categories .section-title',   null],
+      ['.categories .section-sub',     null],
+      ['.categories-grid a:nth-child(1) .cat-name',  null],
+      ['.categories-grid a:nth-child(2) .cat-name',  null],
+      ['.categories-grid a:nth-child(3) .cat-name',  null],
+      ['.categories-grid a:nth-child(4) .cat-name',  null],
+      ['.categories-grid a:nth-child(5) .cat-name',  null],
+      ['.categories-grid a:nth-child(6) .cat-name',  null],
+      ['.categories-grid a:nth-child(7) .cat-name',  null],
+      ['.categories-grid a:nth-child(8) .cat-name',  null],
+      ['.categories-grid a:nth-child(9) .cat-name',  null],
+      ['.categories-grid a:nth-child(10) .cat-name', null],
+      /* Features */
+      ['.features .section-label',     null],
+      ['.features .section-title',     null],
+      ['.features .section-sub',       null],
+      ['.features-grid .feature-card:nth-child(1) h3', null],
+      ['.features-grid .feature-card:nth-child(1) p',  null],
+      ['.features-grid .feature-card:nth-child(2) h3', null],
+      ['.features-grid .feature-card:nth-child(2) p',  null],
+      ['.features-grid .feature-card:nth-child(3) h3', null],
+      ['.features-grid .feature-card:nth-child(3) p',  null],
+      /* How it works */
+      ['.how-it-works .section-label', null],
+      ['.how-it-works .section-title', null],
+      ['.how-it-works .section-sub',   null],
+      ['.steps .step:nth-child(1) h3', null],
+      ['.steps .step:nth-child(1) p',  null],
+      ['.steps .step:nth-child(2) h3', null],
+      ['.steps .step:nth-child(2) p',  null],
+      ['.steps .step:nth-child(3) h3', null],
+      ['.steps .step:nth-child(3) p',  null],
+      /* Pricing */
+      ['.pricing .section-label',      null],
+      ['.pricing .section-title',      null],
+      ['.pricing .section-sub',        null],
+      ['#pricingBadge2',               null],
+      ['.pricing-card:nth-child(1) .period',         null],
+      ['.pricing-card:nth-child(2) .period',         null],
+      ['.pricing-card:nth-child(1) .btn-indigo-full', null],
+      ['.pricing-card:nth-child(2) .btn-indigo-full', null],
+      /* Demo section */
+      ['.demo-copy .section-label',    null],
+      ['.demo-copy h2',                null],
+      ['.demo-copy > p',               null],
+      ['.demo-perks li:nth-child(1)',  null],
+      ['.demo-perks li:nth-child(2)',  null],
+      ['.demo-perks li:nth-child(3)',  null],
+      ['.demo-perks li:nth-child(4)',  null],
+      ['.demo-perks li:nth-child(5)',  null],
+      ['.demo-form-title',             null],
+      ['.demo-form-sub',               null],
+      ['label[for="demoFirstName"]',   null],
+      ['label[for="demoLastName"]',    null],
+      ['label[for="demoEmail"]',       null],
+      ['label[for="demoPhone"]',       null],
+      ['label[for="demoBizName"]',     null],
+      ['label[for="demoBizType"]',     null],
+      ['label[for="demoDate"]',        null],
+      ['label[for="demoTime"]',        null],
+      ['label[for="demoMessage"]',     null],
+      ['#demoSubmitBtn',               null],
+      ['#demoFirstName',               'placeholder'],
+      ['#demoBizName',                 'placeholder'],
+      ['#demoMessage',                 'placeholder'],
+      ['#demoBizType option:nth-child(1)',  null],
+      ['#demoBizType option:nth-child(2)',  null],
+      ['#demoBizType option:nth-child(3)',  null],
+      ['#demoBizType option:nth-child(4)',  null],
+      ['#demoBizType option:nth-child(5)',  null],
+      ['#demoBizType option:nth-child(6)',  null],
+      ['#demoBizType option:nth-child(7)',  null],
+      ['#demoBizType option:nth-child(8)',  null],
+      ['#demoBizType option:nth-child(9)',  null],
+      ['#demoBizType option:nth-child(10)', null],
+      ['#demoBizType option:nth-child(11)', null],
+      ['#demoBizType option:nth-child(12)', null],
+      ['#demoBizType option:nth-child(13)', null],
+      ['#demoBizType option:nth-child(14)', null],
+      ['#demoBizType option:nth-child(15)', null],
+      ['#demoTime option:nth-child(1)',     null],
+      /* Footer */
+      ['.footer-company-sub',          null],
+      ['#footerResponseTime',          null],
+      ['.footer-columns > div:nth-child(2) .footer-col-title',                              null],
+      ['.footer-columns > div:nth-child(2) > div:nth-child(2) .footer-hours-day',           null],
+      ['.footer-columns > div:nth-child(2) > div:nth-child(3) .footer-hours-day',           null],
+      ['.footer-columns > div:nth-child(2) > div:nth-child(4) .footer-hours-day',           null],
+      ['.footer-columns > div:nth-child(2) > div:nth-child(4) .footer-hours-closed',        null],
+      ['.footer-columns > div:nth-child(2) > div:nth-child(5) .footer-hours-day',           null],
+      ['.footer-columns > div:nth-child(2) > div:nth-child(5) .footer-hours-closed',        null],
+      ['.footer-columns > div:nth-child(3) .footer-col-title',                              null],
+      ['.footer-links a:nth-child(1)', null],
+      ['.footer-links a:nth-child(2)', null],
+      ['.footer-links a:nth-child(3)', null],
+      ['.footer-links a:nth-child(4)', null],
+      ['.footer-links a:nth-child(5)', null],
+      ['.footer-links a:nth-child(6)', null],
+      ['.footer-links a:nth-child(7)', null],
+      ['.footer-payments-label',       null],
+      ['#footerDisclaimer',            null],
+      ['.footer-copy',                 null],
+      /* Chat widget */
+      ['.chat-header-status',          null],
+      ['#chatContactBar > p',          null],
+      ['#chatContactBar > button',     null],
+      ['#chatInput',                   'placeholder'],
+      ['#chatContactName',             'placeholder'],
+      ['#chatContactEmail',            'placeholder'],
+    ];
+
+    const CACHE_KEY = 'ep_trans_es_v1';
+    const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+    let _originals  = null;
+
+    function getCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const c = JSON.parse(raw);
+        if (Date.now() - c.ts > CACHE_TTL) { localStorage.removeItem(CACHE_KEY); return null; }
+        return c.translated;
+      } catch { return null; }
+    }
+
+    function saveCache(originals, translated) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), originals, translated })); } catch {}
+    }
+
+    function collectTexts() {
+      return TARGETS.map(function (t) {
+        var el = document.querySelector(t[0]);
+        if (!el) return '';
+        return t[1] ? (el.getAttribute(t[1]) || '') : el.innerHTML;
+      });
+    }
+
+    function applyTexts(texts) {
+      TARGETS.forEach(function (t, i) {
+        var el  = document.querySelector(t[0]);
+        var val = texts[i];
+        if (!el || !val) return;
+        if (t[1]) el.setAttribute(t[1], val);
+        else      el.innerHTML = val;
+      });
+    }
+
+    async function fetchBatched(texts) {
+      var batches = [], size = 50;
+      for (var i = 0; i < texts.length; i += size) batches.push(texts.slice(i, i + size));
+      var results = await Promise.all(batches.map(function (batch) {
+        return fetch('/.netlify/functions/translate-page', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texts: batch, target_lang: 'ES', tag_handling: 'html' })
+        }).then(function (r) { return r.json(); })
+          .then(function (d) { return d.translations || batch; });
+      }));
+      return [].concat.apply([], results);
+    }
+
+    window.setLanguage = async function (lang) {
+      document.getElementById('langBtnEN').classList.toggle('active', lang === 'en');
+      document.getElementById('langBtnES').classList.toggle('active', lang === 'es');
+      localStorage.setItem('lang', lang);
+      document.documentElement.lang = lang;
+
+      if (lang === 'en') {
+        if (_originals) applyTexts(_originals);
+        return;
+      }
+
+      /* — Spanish — */
+      var cached = getCache();
+      if (cached) { _originals = _originals || collectTexts(); applyTexts(cached); return; }
+
+      /* Loading state */
+      var esBtn = document.getElementById('langBtnES');
+      esBtn.textContent = '…';
+      esBtn.disabled = true;
+
+      _originals = collectTexts();
+
+      try {
+        var translated = await fetchBatched(_originals);
+        saveCache(_originals, translated);
+        applyTexts(translated);
+      } catch (e) {
+        console.error('Translation error:', e);
+        document.getElementById('langBtnEN').classList.add('active');
+        document.getElementById('langBtnES').classList.remove('active');
+        localStorage.setItem('lang', 'en');
+      } finally {
+        esBtn.textContent = '🇪🇸 ES';
+        esBtn.disabled = false;
+      }
+    };
+
+    /* Init — restore saved language */
+    var saved = localStorage.getItem('lang') || (navigator.language.startsWith('es') ? 'es' : 'en');
+    document.getElementById('langBtn' + saved.toUpperCase()).classList.add('active');
+    if (saved === 'es') setLanguage('es');
+  })();
+  </script>
+
   <!-- ── Chat Widget ──────────────────────────────────────────────────── -->
   <button class="chat-fab" id="chatFab" onclick="toggleChat()" aria-label="Open chat">
     <span class="chat-unread" id="chatUnread">1</span>
@@ -1646,7 +1933,7 @@
 
   <script>
     (function () {
-      const GREET   = "Hi there! 👋 I'm **Maya**, your EP Local Pro AI assistant. I can answer questions about our platform, pricing, and features — or help you book a free demo. What can I help you with today?";
+      const GREET   = () => window._t ? window._t('chat.greet') : "Hi there! 👋 I'm **Maya**, your EP Local Pro AI assistant. I can answer questions about our platform, pricing, and features — or help you book a free demo. What can I help you with today?";
       let chatOpen  = false;
       let chatHistory = [];   // { role, content }
       let contactSent = false;
@@ -1687,8 +1974,8 @@
           showUnread(0);
           if (chatHistory.length === 0) {
             setTimeout(() => {
-              appendBubble('bot', GREET);
-              chatHistory.push({ role: 'assistant', content: GREET.replace(/\*\*/g, '') });
+              appendBubble('bot', GREET());
+              chatHistory.push({ role: 'assistant', content: GREET().replace(/\*\*/g, '') });
             }, 350);
           }
           setTimeout(() => document.getElementById('chatInput').focus(), 400);
@@ -1737,7 +2024,7 @@
           }
         } catch {
           typingEl.remove();
-          appendBubble('bot', 'Oops — something went wrong. Please email **support@eplocalpro.com** directly.');
+          appendBubble('bot', window._t ? window._t('chat.error') : 'Oops — something went wrong. Please email **support@eplocalpro.com** directly.');
         } finally {
           sendBtn.disabled = false;
           document.getElementById('chatInput').focus();
@@ -1749,8 +2036,9 @@
         const email = document.getElementById('chatContactEmail').value.trim();
         if (!email) { document.getElementById('chatContactEmail').focus(); return; }
 
+        const contactOkMsg = window._t ? window._t('chat.contact.ok', email) : '✅ Got it! Our team will follow up at ' + email;
         document.getElementById('chatContactBar').innerHTML =
-          '<p style="text-align:center;color:#065f46;font-weight:600;">✅ Got it! Our team will follow up at ' + email + '</p>';
+          '<p style="text-align:center;color:#065f46;font-weight:600;">' + contactOkMsg + '</p>';
 
         contactSent = true;
 
