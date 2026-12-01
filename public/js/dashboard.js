@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    EP Local Pro AI — dashboard.js
    Business owner dashboard logic. Firebase module script.
    ============================================================ */
@@ -177,7 +177,7 @@ async function initDashboard() {
 
     // AI page button
     qs('#openAiPageBtn').onclick = () => {
-      if (bizSlug) window.open(`https://ep-local-pro-ai.netlify.app/${bizSlug}`, '_blank');
+      if (bizSlug) window.open(`https://eplocalpro.com/${bizSlug}`, '_blank');
       else showToast('No slug set for your business.', 'error');
     };
 
@@ -1524,7 +1524,7 @@ async function loadAiSettings() {
     applyBgImageUI();
 
     // AI page URL
-    qs('#aiUrlDisplay').textContent = `https://ep-local-pro-ai.netlify.app/ai/${bizSlug || '—'}`;
+    qs('#aiUrlDisplay').textContent = `https://eplocalpro.com/ai/${bizSlug || '—'}`;
 
   } catch (err) {
     console.error('loadAiSettings error:', err);
@@ -1537,7 +1537,7 @@ async function loadAiSettings() {
   qs('#langES').onclick = () => { selectedLang = 'es'; updateLangToggle('es'); };
 
   qs('#copyUrlBtn').onclick = () => {
-    const url = `https://ep-local-pro-ai.netlify.app/ai/${bizSlug}`;
+    const url = `https://eplocalpro.com/ai/${bizSlug}`;
     navigator.clipboard.writeText(url).then(() => {
       const btn = qs('#copyUrlBtn');
       btn.textContent = '✅ Copied!';
@@ -1938,7 +1938,7 @@ async function loadTeam() {
     snap.forEach(d => {
       const emp    = d.data();
       const active = emp.wtActive !== false;
-      const wtLink = `https://ep-local-pro-ai.netlify.app/wt?b=${bizId}&e=${emp.code}`;
+      const wtLink = `https://eplocalpro.com/wt?b=${bizId}&e=${emp.code}`;
       const tr     = document.createElement('tr');
       tr.innerHTML = `
         <td style="font-weight:600;">${emp.name || '—'}</td>
@@ -2052,7 +2052,7 @@ async function loadOwnerWtLink() {
       if (bizDoc) bizDoc.wtOwnerToken = token;
     }
 
-    const link = `https://ep-local-pro-ai.netlify.app/wt?b=${bizId}&o=${token}`;
+    const link = `https://eplocalpro.com/wt?b=${bizId}&o=${token}`;
     const textEl = qs('#ownerWtLinkText');
     if (textEl) textEl.textContent = link;
 
@@ -5374,7 +5374,7 @@ async function _loadHubChannelDetails() {
     if (!channelSnap.exists()) return;
     const data = channelSnap.data();
 
-    const orgLink = `https://ep-local-pro-ai.netlify.app/channel?c=${_hubSelectedChannelId}&o=${data.orgToken}`;
+    const orgLink = `https://eplocalpro.com/channel?c=${_hubSelectedChannelId}&o=${data.orgToken}`;
     qs('#hubOrgLinkText').textContent = orgLink;
     qs('#hubCopyOrgLinkBtn').onclick = () => {
       navigator.clipboard.writeText(orgLink).then(() => {
@@ -5393,7 +5393,7 @@ async function _loadHubChannelDetails() {
     const invLinkCard = qs('#hubInviteLinkCard');
     if (invLinkCard) {
       invLinkCard.classList.remove('hidden');
-      const inviteUrl = `https://ep-local-pro-ai.netlify.app/channel?c=${_hubSelectedChannelId}&j=${data.inviteCode}`;
+      const inviteUrl = `https://eplocalpro.com/channel?c=${_hubSelectedChannelId}&j=${data.inviteCode}`;
       qs('#hubInviteLinkText').textContent = inviteUrl;
       qs('#hubCopyInviteLinkBtn').onclick = () => {
         navigator.clipboard.writeText(inviteUrl).then(() => {
@@ -5510,7 +5510,7 @@ async function _loadHubUsers() {
     snap.forEach(d => {
       const m      = d.data();
       const active = m.active !== false;
-      const link   = `https://ep-local-pro-ai.netlify.app/channel?c=${_hubSelectedChannelId}&m=${m.code}`;
+      const link   = `https://eplocalpro.com/channel?c=${_hubSelectedChannelId}&m=${m.code}`;
       const tr     = document.createElement('tr');
       tr.innerHTML = `
         <td style="font-weight:600;">${m.name || '—'}</td>
@@ -6163,7 +6163,7 @@ async function _loadHubMemories() {
     list.innerHTML = '<h4 style="font-size:0.9rem;font-weight:700;margin:0 0 10px;color:#475569;">Memories Pages Created</h4>';
     snap.forEach(d => {
       const m    = d.data();
-      const url  = `https://ep-local-pro-ai.netlify.app/memories?ch=${_hubSelectedChannelId}&id=${d.id}`;
+      const url  = `https://eplocalpro.com/memories?ch=${_hubSelectedChannelId}&id=${d.id}`;
       const label = eventLabels[m.eventType] || m.eventType;
       const title = m.eventType === 'custom' ? m.eventTitle : label;
       const dateStr = m.eventDate ? ` · ${m.eventDate}` : '';

@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    EP Local Pro AI — user-dashboard.js
    Personal / referrer account dashboard.
    ============================================================ */
@@ -82,7 +82,7 @@ async function initUserDash() {
     // Referral link
     const username = ownerDoc.username || '';
     const refUrl = username
-      ? `https://ep-local-pro-ai.netlify.app/auth.html?ref=${username}`
+      ? `https://eplocalpro.com/auth.html?ref=${username}`
       : '';
 
     if (refUrl) {
@@ -296,7 +296,7 @@ async function loadAccount() {
   const demoBtn  = qs('#accCopyDemoBtn');
 
   if (username) {
-    const refUrl = `https://ep-local-pro-ai.netlify.app/auth.html?ref=${username}`;
+    const refUrl = `https://eplocalpro.com/auth.html?ref=${username}`;
     if (refDisp) refDisp.textContent = refUrl;
     if (refBtn)  refBtn.onclick = () => copyText(refUrl, '#accCopyRefBtn', 'Copied!', 'Copy');
 
@@ -305,7 +305,7 @@ async function loadAccount() {
       const demoSnap = await getDocs(demoQ);
       if (!demoSnap.empty) {
         const slug    = demoSnap.docs[0].data().slug || '';
-        const demoUrl = `https://ep-local-pro-ai.netlify.app/demo/${slug}?ref=${username}`;
+        const demoUrl = `https://eplocalpro.com/demo/${slug}?ref=${username}`;
         if (demoDisp) demoDisp.textContent = demoUrl;
         if (demoBtn)  demoBtn.onclick = () => copyText(demoUrl, '#accCopyDemoBtn', 'Copied!', 'Copy');
       } else {
