@@ -78,7 +78,7 @@ exports.handler = async (event) => {
     return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: 'Failed to join. Try again.' }) };
   }
 
-  const channelUrl = `https://ep-local-pro-ai.netlify.app/channel?c=${channelId}&m=${code}`;
+  const channelUrl = `https://eplocalpro.com/channel?c=${channelId}&m=${code}`;
   return {
     statusCode: 200,
     headers:    CORS,
