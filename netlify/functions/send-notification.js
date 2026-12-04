@@ -21,6 +21,12 @@ function buildMessage(type, bizName, data = {}) {
     case 'account_activated':
       return `Welcome to EP Local Pro AI! Your ${bizName} AI page is live at eplocalpro.com/${data.slug || ''}.`;
 
+    case 'lead_assigned':
+      return `New service lead assigned to you! Customer: ${data.customerName || 'A customer'}, Service: ${data.service || bizName}. Log in to review at eplocalpro.com.`;
+
+    case 'estimate_sent':
+      return `Your estimate for ${data.service || bizName} is ready! Log in to review and approve at eplocalpro.com.`;
+
     default:
       return `Notification from ${bizName}: ${data.message || type}`;
   }
@@ -31,10 +37,15 @@ function buildEmailHtml(type, bizName, message, data = {}) {
     new_order:         `New Order — ${bizName}`,
     order_ready:       `Order Ready — ${bizName}`,
     booking_confirmed: `New Booking — ${bizName}`,
-    account_activated: `Your EP Local Pro AI Page is Live!`
+    account_activated: `Your EP Local Pro AI Page is Live!`,
+    lead_assigned:     `New Service Lead — ${data.service || bizName}`,
+    estimate_sent:     `Your Estimate is Ready — ${data.service || bizName}`
   }[type] || `Notification from ${bizName}`;
 
-  const accentColor = type === 'account_activated' ? '#16a34a' : '#1a1a2e';
+  const accentColor = type === 'account_activated' ? '#16a34a'
+    : type === 'lead_assigned'  ? '#1d4ed8'
+    : type === 'estimate_sent'  ? '#7c3aed'
+    : '#1a1a2e';
 
   const extraBlock = (() => {
     if (type === 'new_order' && data.total) {
@@ -48,6 +59,32 @@ function buildEmailHtml(type, bizName, message, data = {}) {
         <a href="https://eplocalpro.com/${data.slug}"
            style="display:inline-block;background:${accentColor};color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold;">
           View Your AI Page
+        </a>
+      </div>`;
+    }
+    if (type === 'lead_assigned') {
+      return `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px;margin:16px 0;">
+        <p style="margin:0 0 6px;font-size:13px;color:#1e40af;font-weight:bold;">📋 Lead Details</p>
+        ${data.customerName ? `<p style="margin:4px 0;font-size:13px;color:#374151;"><strong>Customer:</strong> ${data.customerName}</p>` : ''}
+        ${data.service ? `<p style="margin:4px 0;font-size:13px;color:#374151;"><strong>Service:</strong> ${data.service}</p>` : ''}
+      </div>
+      <div style="text-align:center;margin:16px 0;">
+        <a href="https://eplocalpro.com/dashboard"
+           style="display:inline-block;background:${accentColor};color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold;">
+          View Lead in Dashboard
+        </a>
+      </div>`;
+    }
+    if (type === 'estimate_sent') {
+      return `<div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:16px;margin:16px 0;">
+        <p style="margin:0 0 6px;font-size:13px;color:#6d28d9;font-weight:bold;">📋 Your Estimate</p>
+        ${data.service ? `<p style="margin:4px 0;font-size:13px;color:#374151;"><strong>Service:</strong> ${data.service}</p>` : ''}
+        <p style="margin:4px 0;font-size:13px;color:#374151;">Log in to review, approve, and move forward with your project.</p>
+      </div>
+      <div style="text-align:center;margin:16px 0;">
+        <a href="https://eplocalpro.com/jobs"
+           style="display:inline-block;background:${accentColor};color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold;">
+          Review Your Estimate
         </a>
       </div>`;
     }
@@ -128,12 +165,14 @@ async function sendEmail(to, subject, html) {
 }
 
 // ─── Email subjects per type ───────────────────────────────────────────────────
-function buildSubject(type, bizName) {
+function buildSubject(type, bizName, data = {}) {
   switch (type) {
     case 'new_order':         return `New Order at ${bizName}`;
     case 'order_ready':       return `Your Order is Ready!`;
     case 'booking_confirmed': return `Booking Confirmed — ${bizName}`;
     case 'account_activated': return `Your EP Local Pro AI Page is Live!`;
+    case 'lead_assigned':     return `New Service Lead Assigned — ${data.service || bizName}`;
+    case 'estimate_sent':     return `Your Estimate is Ready — ${data.service || bizName}`;
     default:                  return `Notification from ${bizName}`;
   }
 }
@@ -152,17 +191,15 @@ exports.handler = async (event) => {
   if (!type)    return err('type is required');
   if (!bizName) return err('bizName is required');
 
-  const validTypes = ['new_order', 'order_ready', 'booking_confirmed', 'account_activated'];
+  const validTypes = ['new_order', 'order_ready', 'booking_confirmed', 'account_activated', 'lead_assigned', 'estimate_sent'];
   if (!validTypes.includes(type)) return err(`Unknown type. Must be one of: ${validTypes.join(', ')}`);
 
   const message = buildMessage(type, bizName, data);
-  const subject = buildSubject(type, bizName);
+  const subject = buildSubject(type, bizName, data);
   const html    = buildEmailHtml(type, bizName, message, data);
 
-  const [smsSent, emailSent] = await Promise.all([
-    ownerPhone ? sendSms(ownerPhone, message) : Promise.resolve(false),
-    ownerEmail ? sendEmail(ownerEmail, subject, html) : Promise.resolve(false)
-  ]);
+  const emailSent = ownerEmail ? await sendEmail(ownerEmail, subject, html) : false;
+  const smsSent   = false; // SMS disabled — Twilio pending approval
 
   return ok({
     sent: { sms: smsSent, email: emailSent },

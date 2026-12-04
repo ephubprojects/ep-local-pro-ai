@@ -6371,6 +6371,25 @@ window._confirmAssign = async function(contractorUid, contractorName) {
       updatedAt:      serverTimestamp()
     });
     showToast(`Lead assigned to ${contractorName}`, 'success');
+    // Fire-and-forget notification to contractor
+    const contractor = _allContractors.find(c => c.id === contractorUid);
+    const lead = _allLeads.find(l => l.id === _currentAssignId);
+    if (contractor && (contractor.email || contractor.phone)) {
+      fetch('/.netlify/functions/send-notification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'lead_assigned',
+          bizName: contractor.companyName || contractor.name || contractorName,
+          ownerEmail: contractor.email || '',
+          ownerPhone: contractor.phone || '',
+          data: {
+            customerName: lead?.name || '',
+            service: lead?.title || lead?.category || ''
+          }
+        })
+      }).catch(() => {});
+    }
     window._closeAssignModal();
     loadLeads();
   } catch(e) {

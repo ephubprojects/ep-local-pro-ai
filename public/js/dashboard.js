@@ -5355,6 +5355,23 @@ window._advanceJobProgress = async function(leadId, stage) {
     lead.jobProgress = stage;
     _renderMyLeads(_myLeadsAll);
     showToast('Progress updated', 'success');
+    // Notify customer when estimate is sent
+    if (stage === 'estimate_sent' && (lead.email || lead.phone)) {
+      fetch('/.netlify/functions/send-notification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'estimate_sent',
+          bizName: lead.title || lead.category || 'Service',
+          ownerEmail: lead.email || '',
+          ownerPhone: lead.phone || '',
+          data: {
+            customerName: lead.name || '',
+            service: lead.title || lead.category || ''
+          }
+        })
+      }).catch(() => {});
+    }
   } catch(e) { showToast('Could not update progress', 'error'); }
 };
 
