@@ -5273,6 +5273,8 @@ function _renderMyLeads(leads) {
                    font-size:0.75rem;font-weight:700;cursor:pointer;">${ss.label}</button>`;
         }).join('')}
       </div>
+
+      ${_renderJobProgress(l)}
     </div>`;
   }).join('');
 }
@@ -5287,6 +5289,160 @@ window._updateMyLeadStatus = async function(leadId, status) {
     showToast('Could not update status', 'error');
   }
 };
+
+// ── Job Progress Tracker ──────────────────────────────────────
+
+const _JP_STAGES = [
+  { id: 'estimate_sent',  icon: '📋', label: 'Estimate Sent' },
+  { id: 'both_signed',    icon: '✍️',  label: 'Both Signed' },
+  { id: 'in_progress',    icon: '🔧', label: 'In Progress' },
+  { id: 'job_complete',   icon: '✅', label: 'Job Complete' },
+];
+
+function _renderJobProgress(lead) {
+  if (lead.contractorStatus !== 'won') return '';
+  const cur = lead.jobProgress || '';
+  const curIdx = _JP_STAGES.findIndex(s => s.id === cur);
+
+  const steps = _JP_STAGES.map((s, i) => {
+    const done    = i <= curIdx;
+    const current = i === curIdx + 1;
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+      <div onclick="window._advanceJobProgress('${lead.id}','${s.id}')" style="
+        width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-size:1rem;cursor:${done?'default':'pointer'};transition:all .2s;
+        background:${done?'#dcfce7':current?'#dbeafe':'#f1f5f9'};
+        border:2px solid ${done?'#16a34a':current?'#3b82f6':'#e2e8f0'};
+      ">${s.icon}</div>
+      <div style="font-size:0.65rem;font-weight:600;color:${done?'#15803d':current?'#1d4ed8':'#94a3b8'};text-align:center;line-height:1.3;">${s.label}</div>
+    </div>`;
+  }).join(`<div style="flex:1;height:2px;background:#e2e8f0;margin-top:17px;"></div>`);
+
+  const completeBtn = cur === 'in_progress' ? `
+    <button onclick="window._openJobCompleteModal('${lead.id}')" style="
+      width:100%;margin-top:14px;padding:10px;border:none;border-radius:9px;
+      background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;
+      font-size:0.85rem;font-weight:700;cursor:pointer;letter-spacing:.3px;">
+      ✅ Report Job Complete &amp; Set Value
+    </button>` : '';
+
+  const paidBadge = lead.leadFeePaid ? `
+    <div style="margin-top:10px;padding:8px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:0.78rem;font-weight:700;color:#15803d;">
+      💰 Lead fee paid — Thank you!
+    </div>` : (cur === 'job_complete' ? `
+    <div style="margin-top:10px;padding:8px 12px;background:#fef9c3;border:1px solid #fde68a;border-radius:8px;font-size:0.78rem;font-weight:700;color:#78350f;">
+      ⏳ Lead fee pending — Admin will contact you shortly.
+    </div>` : '');
+
+  return `<div style="border:1.5px solid #e0e7ff;border-radius:12px;background:#f8f9ff;padding:14px;margin-top:14px;">
+    <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#4f46e5;margin-bottom:12px;">📊 Job Progress</div>
+    <div style="display:flex;align-items:flex-start;gap:0;">${steps}</div>
+    ${completeBtn}
+    ${paidBadge}
+  </div>`;
+}
+
+window._advanceJobProgress = async function(leadId, stage) {
+  const lead = _myLeadsAll.find(l => l.id === leadId);
+  if (!lead) return;
+  const curIdx = _JP_STAGES.findIndex(s => s.id === lead.jobProgress);
+  const newIdx = _JP_STAGES.findIndex(s => s.id === stage);
+  if (newIdx <= curIdx) return; // can't go backward
+  if (newIdx !== curIdx + 1) { showToast('Complete stages in order', 'error'); return; }
+  if (stage === 'job_complete') { window._openJobCompleteModal(leadId); return; }
+  try {
+    await updateDoc(doc(db, 'lead_requests', leadId), { jobProgress: stage });
+    lead.jobProgress = stage;
+    _renderMyLeads(_myLeadsAll);
+    showToast('Progress updated', 'success');
+  } catch(e) { showToast('Could not update progress', 'error'); }
+};
+
+window._openJobCompleteModal = function(leadId) {
+  const lead = _myLeadsAll.find(l => l.id === leadId);
+  if (!lead) return;
+  const existing = document.getElementById('_jcModal');
+  if (existing) existing.remove();
+  const m = document.createElement('div');
+  m.id = '_jcModal';
+  m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;';
+  m.innerHTML = `<div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+    <div style="font-size:1.1rem;font-weight:800;color:#1e293b;margin-bottom:6px;">✅ Report Job Complete</div>
+    <div style="font-size:0.82rem;color:#64748b;margin-bottom:20px;">${escHTML(lead.title || 'Job')}</div>
+    <label style="font-size:0.72rem;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:5px;">Final Job Value ($)</label>
+    <input id="_jcValue" type="number" min="1" placeholder="e.g. 1500" style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:9px;font-size:1rem;font-weight:700;color:#1e293b;outline:none;margin-bottom:6px;" />
+    <div id="_jcPreview" style="font-size:0.78rem;color:#4f46e5;min-height:18px;margin-bottom:16px;"></div>
+    <div style="display:flex;gap:10px;">
+      <button onclick="document.getElementById('_jcModal').remove()" style="flex:1;padding:10px;border:1.5px solid #e2e8f0;border-radius:9px;background:#fff;color:#64748b;font-size:0.85rem;font-weight:700;cursor:pointer;">Cancel</button>
+      <button onclick="window._submitJobComplete('${leadId}')" style="flex:1;padding:10px;border:none;border-radius:9px;background:#16a34a;color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;">Submit</button>
+    </div>
+  </div>`;
+  m.querySelector('#_jcValue').addEventListener('input', function() {
+    const v = parseFloat(this.value) || 0;
+    const fee = Math.min(v * 0.10, 1000);
+    document.getElementById('_jcPreview').textContent = v > 0
+      ? `Lead fee: $${fee.toFixed(2)} (10%${v * 0.10 > 1000 ? ', capped at $1,000' : ''})`
+      : '';
+  });
+  document.body.appendChild(m);
+  setTimeout(() => m.querySelector('#_jcValue').focus(), 50);
+};
+
+window._submitJobComplete = async function(leadId) {
+  const valEl = document.getElementById('_jcValue');
+  const jobValue = parseFloat(valEl?.value) || 0;
+  if (jobValue <= 0) { showToast('Please enter the final job value', 'error'); return; }
+  const lead = _myLeadsAll.find(l => l.id === leadId);
+  if (!lead) return;
+  const leadFee = Math.min(jobValue * 0.10, 1000);
+  try {
+    await updateDoc(doc(db, 'lead_requests', leadId), {
+      jobProgress:    'job_complete',
+      jobValue,
+      leadFee,
+      completedAt:    serverTimestamp(),
+      status:         'completed',
+    });
+    // Create payout record
+    const payouts = _buildPayouts(lead, leadFee);
+    await addDoc(collection(db, 'lead_payouts'), {
+      leadId,
+      leadTitle:         lead.title || '',
+      contractorUid:     currentUser?.uid || '',
+      contractorName:    currentUser?.displayName || '',
+      jobValue,
+      leadFee,
+      referrerUsername:  lead.referrerUsername || '',
+      referrerType:      lead.referrerType || 'customer',
+      payouts,
+      totalPayoutAmount: payouts.reduce((s, p) => s + p.amount, 0),
+      companyKeeps:      leadFee - payouts.reduce((s, p) => s + p.amount, 0),
+      status:            'pending',
+      createdAt:         serverTimestamp(),
+    });
+    lead.jobProgress = 'job_complete';
+    lead.status      = 'completed';
+    document.getElementById('_jcModal')?.remove();
+    _renderMyLeads(_myLeadsAll);
+    showToast('Job reported! Admin will process the lead fee.', 'success');
+  } catch(e) {
+    console.error('_submitJobComplete:', e);
+    showToast('Could not submit — try again', 'error');
+  }
+};
+
+function _buildPayouts(lead, leadFee) {
+  const payouts = [];
+  if (!lead.referrerUsername) return payouts;
+  if (lead.referrerType === 'affiliate') {
+    if (lead.referrerUsername) payouts.push({ level: 1, username: lead.referrerUsername, rate: 20, amount: parseFloat((leadFee * 0.20).toFixed(2)), status: 'pending' });
+    if (lead.referrerL2)       payouts.push({ level: 2, username: lead.referrerL2,       rate: 10, amount: parseFloat((leadFee * 0.10).toFixed(2)), status: 'pending' });
+    if (lead.referrerL3)       payouts.push({ level: 3, username: lead.referrerL3,       rate: 10, amount: parseFloat((leadFee * 0.10).toFixed(2)), status: 'pending' });
+  } else {
+    payouts.push({ level: 1, username: lead.referrerUsername, rate: 20, amount: parseFloat((leadFee * 0.20).toFixed(2)), status: 'pending' });
+  }
+  return payouts;
+}
 
 // ════════════════════════════════════════════════════════════
 //  EP HUB CHANNELS

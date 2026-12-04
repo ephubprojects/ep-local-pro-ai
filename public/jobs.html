@@ -287,6 +287,13 @@
   let selectedJobSize  = '';
   let pendingPhotos    = [];   // File objects
 
+  // Capture referrer from URL: ?ref=username&rt=customer|affiliate&rl2=username2&rl3=username3
+  const _urlP   = new URLSearchParams(location.search);
+  const _refUser = _urlP.get('ref')  || '';
+  const _refType = _urlP.get('rt')   || 'customer';
+  const _refL2   = _urlP.get('rl2')  || '';
+  const _refL3   = _urlP.get('rl3')  || '';
+
   // Category buttons
   document.getElementById('categoryGrid').addEventListener('click', e => {
     const btn = e.target.closest('[data-cat]');
@@ -378,9 +385,14 @@
         photoUrls: [],
         status: 'new',
         contractorStatus: '',
+        jobProgress: '',
         contractorSeen: false,
         assignedTo: '', assignedToName: '', assignedAt: null,
         adminNotes: '',
+        referrerUsername: _refUser,
+        referrerType:     _refType,
+        referrerL2:       _refL2,
+        referrerL3:       _refL3,
         postedAt: serverTimestamp()
       });
 

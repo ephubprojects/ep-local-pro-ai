@@ -6098,6 +6098,7 @@ function _renderLeads() {
           👤 ${l.assignedTo ? 'Reassign' : 'Assign Contractor'}
         </button>` : ''}
         ${l.status !== 'completed' ? `<button class="btn-action" onclick="window._updateLeadStatus('${escAttr(l.id)}','completed')">✅ Mark Completed</button>` : ''}
+        <button class="btn-action" style="background:#eff6ff;color:#4f46e5;border-color:#bfdbfe;" onclick="window._openPayoutModal('${escAttr(l.id)}')">💰 ${l.leadFeePaid ? 'Payout Paid' : 'Lead Payout'}</button>
         ${l.status !== 'cancelled' ? `<button class="btn-action" style="background:#fee2e2;color:#dc2626;border-color:#fca5a5;" onclick="window._updateLeadStatus('${escAttr(l.id)}','cancelled')">🚫 Cancel</button>` : ''}
       </div>
     </div>`;
@@ -6113,6 +6114,174 @@ window._updateLeadStatus = async function(leadId, status) {
     showToast('Status updated', 'success');
   } catch(e) {
     showToast('Could not update status', 'error');
+  }
+};
+
+// ── Lead Payout Management ────────────────────────────────────
+
+window._openPayoutModal = async function(leadId) {
+  const lead = _allLeads.find(l => l.id === leadId);
+  if (!lead) return;
+
+  const existing = document.getElementById('_adminPayoutModal');
+  if (existing) existing.remove();
+
+  // Load existing payout record if any
+  let existingPayout = null;
+  try {
+    const snap = await getDocs(query(collection(db, 'lead_payouts'), where('leadId', '==', leadId), limit(1)));
+    if (!snap.empty) existingPayout = { id: snap.docs[0].id, ...snap.docs[0].data() };
+  } catch(e) {}
+
+  const jobVal   = existingPayout?.jobValue  || lead.jobValue  || 0;
+  const leadFee  = existingPayout?.leadFee   || lead.leadFee   || 0;
+  const refUser  = lead.referrerUsername || '';
+  const refType  = lead.referrerType     || 'customer';
+  const refL2    = lead.referrerL2       || '';
+  const refL3    = lead.referrerL3       || '';
+
+  const payouts  = existingPayout?.payouts  || [];
+  const status   = existingPayout?.status   || 'pending';
+
+  const payoutRows = payouts.length
+    ? payouts.map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:${p.status==='paid'?'#f0fdf4':'#fefce8'};border-radius:8px;margin-bottom:6px;">
+        <div>
+          <div style="font-size:0.82rem;font-weight:700;color:#1e293b;">Level ${p.level} — @${escHTML(p.username)}</div>
+          <div style="font-size:0.72rem;color:#64748b;">${p.rate}% of lead fee</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:1rem;font-weight:800;color:#16a34a;">$${p.amount.toFixed(2)}</div>
+          <div style="font-size:0.7rem;font-weight:700;color:${p.status==='paid'?'#15803d':'#d97706'};">${p.status==='paid'?'✅ PAID':'⏳ PENDING'}</div>
+        </div>
+      </div>`).join('')
+    : refUser
+      ? `<div style="font-size:0.82rem;color:#94a3b8;padding:8px;">Enter job value above to preview commissions.</div>`
+      : `<div style="font-size:0.82rem;color:#94a3b8;padding:8px;">No referrer recorded — no commission due.</div>`;
+
+  const companyKeeps = existingPayout ? existingPayout.companyKeeps : 0;
+
+  const m = document.createElement('div');
+  m.id = '_adminPayoutModal';
+  m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
+  m.innerHTML = `<div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+    <div style="font-size:1.1rem;font-weight:800;color:#1e293b;margin-bottom:4px;">💰 Lead Payout</div>
+    <div style="font-size:0.82rem;color:#64748b;margin-bottom:20px;">${escHTML(lead.title || '—')}</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div>
+        <label style="font-size:0.68rem;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px;">Final Job Value ($)</label>
+        <input id="_apJobVal" type="number" min="1" value="${jobVal || ''}" placeholder="e.g. 1500"
+          style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.95rem;font-weight:700;outline:none;" />
+      </div>
+      <div>
+        <label style="font-size:0.68rem;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px;">Lead Fee (10%, max $1k)</label>
+        <div id="_apFeeDisplay" style="padding:9px 11px;background:#f8fafc;border-radius:8px;font-size:0.95rem;font-weight:800;color:#4f46e5;">${leadFee ? '$' + leadFee.toFixed(2) : '—'}</div>
+      </div>
+    </div>
+
+    ${refUser ? `<div style="background:#eff6ff;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:0.8rem;">
+      <strong>Referrer:</strong> @${escHTML(refUser)} &nbsp;·&nbsp;
+      <span style="font-weight:700;color:${refType==='affiliate'?'#7c3aed':'#0369a1'};">${refType === 'affiliate' ? '🔗 Affiliate (3-level)' : '👤 Customer (20% only)'}</span>
+      ${refL2 ? `<br/><span style="color:#64748b;">L2: @${escHTML(refL2)}${refL3?' · L3: @'+escHTML(refL3):''}</span>` : ''}
+    </div>` : `<div style="background:#fef9c3;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:0.8rem;color:#78350f;">⚠️ No referrer on record for this lead.</div>`}
+
+    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#374151;margin-bottom:8px;">Commission Breakdown</div>
+    <div id="_apPayoutRows">${payoutRows}</div>
+
+    ${existingPayout && existingPayout.companyKeeps ? `<div style="margin-top:10px;padding:10px 14px;background:#f0fdf4;border-radius:8px;display:flex;justify-content:space-between;font-size:0.85rem;font-weight:700;">
+      <span style="color:#374151;">Company keeps:</span>
+      <span style="color:#15803d;">$${existingPayout.companyKeeps.toFixed(2)}</span>
+    </div>` : ''}
+
+    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+      <button onclick="document.getElementById('_adminPayoutModal').remove()" style="flex:1;min-width:100px;padding:10px;border:1.5px solid #e2e8f0;border-radius:9px;background:#fff;color:#64748b;font-size:0.85rem;font-weight:700;cursor:pointer;">Close</button>
+      ${!existingPayout ? `<button onclick="window._createLeadPayout('${leadId}')" style="flex:2;padding:10px;border:none;border-radius:9px;background:#4f46e5;color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;">💾 Save Payout Record</button>` : ''}
+      ${existingPayout && status !== 'paid' ? `<button onclick="window._markLeadPayoutPaid('${existingPayout.id}','${leadId}')" style="flex:2;padding:10px;border:none;border-radius:9px;background:#16a34a;color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;">✅ Mark All Paid</button>` : ''}
+    </div>
+  </div>`;
+
+  m.querySelector('#_apJobVal')?.addEventListener('input', function() {
+    const v = parseFloat(this.value) || 0;
+    const fee = Math.min(v * 0.10, 1000);
+    document.getElementById('_apFeeDisplay').textContent = v > 0 ? `$${fee.toFixed(2)}` : '—';
+    if (v > 0 && refUser) {
+      const payouts = _buildAdminPayouts(fee, refType, refUser, refL2, refL3);
+      const companyK = fee - payouts.reduce((s, p) => s + p.amount, 0);
+      document.getElementById('_apPayoutRows').innerHTML = payouts.map(p => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#fefce8;border-radius:8px;margin-bottom:6px;">
+          <div><div style="font-size:0.82rem;font-weight:700;color:#1e293b;">Level ${p.level} — @${escHTML(p.username)}</div>
+          <div style="font-size:0.72rem;color:#64748b;">${p.rate}% of lead fee</div></div>
+          <div style="font-size:1rem;font-weight:800;color:#16a34a;">$${p.amount.toFixed(2)}</div>
+        </div>`).join('') +
+        `<div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-radius:8px;display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;">
+          <span style="color:#374151;">Company keeps:</span><span style="color:#15803d;">$${companyK.toFixed(2)}</span>
+        </div>`;
+    }
+  });
+
+  document.body.appendChild(m);
+};
+
+function _buildAdminPayouts(leadFee, refType, refUser, refL2, refL3) {
+  const p = [];
+  if (!refUser) return p;
+  if (refType === 'affiliate') {
+    p.push({ level: 1, username: refUser, rate: 20, amount: parseFloat((leadFee * 0.20).toFixed(2)), status: 'pending' });
+    if (refL2) p.push({ level: 2, username: refL2, rate: 10, amount: parseFloat((leadFee * 0.10).toFixed(2)), status: 'pending' });
+    if (refL3) p.push({ level: 3, username: refL3, rate: 10, amount: parseFloat((leadFee * 0.10).toFixed(2)), status: 'pending' });
+  } else {
+    p.push({ level: 1, username: refUser, rate: 20, amount: parseFloat((leadFee * 0.20).toFixed(2)), status: 'pending' });
+  }
+  return p;
+}
+
+window._createLeadPayout = async function(leadId) {
+  const lead = _allLeads.find(l => l.id === leadId);
+  if (!lead) return;
+  const jobValue = parseFloat(document.getElementById('_apJobVal')?.value) || 0;
+  if (jobValue <= 0) { showToast('Enter the final job value first', 'error'); return; }
+  const leadFee  = Math.min(jobValue * 0.10, 1000);
+  const refUser  = lead.referrerUsername || '';
+  const refType  = lead.referrerType     || 'customer';
+  const refL2    = lead.referrerL2       || '';
+  const refL3    = lead.referrerL3       || '';
+  const payouts  = _buildAdminPayouts(leadFee, refType, refUser, refL2, refL3);
+  const totalOut = payouts.reduce((s, p) => s + p.amount, 0);
+  try {
+    await addDoc(collection(db, 'lead_payouts'), {
+      leadId, leadTitle: lead.title || '',
+      contractorUid: lead.assignedTo || '', contractorName: lead.assignedToName || '',
+      jobValue, leadFee,
+      referrerUsername: refUser, referrerType: refType,
+      payouts, totalPayoutAmount: totalOut, companyKeeps: parseFloat((leadFee - totalOut).toFixed(2)),
+      status: 'pending', createdAt: serverTimestamp(),
+    });
+    await updateDoc(doc(db, 'lead_requests', leadId), { jobValue, leadFee, status: 'completed', updatedAt: serverTimestamp() });
+    if (lead) { lead.jobValue = jobValue; lead.leadFee = leadFee; lead.status = 'completed'; }
+    document.getElementById('_adminPayoutModal')?.remove();
+    showToast('Payout record created!', 'success');
+    _filterLeads(document.querySelector('[data-lead-filter].active')?.dataset.leadFilter || 'all');
+  } catch(e) {
+    console.error('_createLeadPayout:', e);
+    showToast('Could not save payout', 'error');
+  }
+};
+
+window._markLeadPayoutPaid = async function(payoutId, leadId) {
+  try {
+    const snap = await getDocs(query(collection(db, 'lead_payouts'), where('leadId', '==', leadId), limit(1)));
+    if (snap.empty) return;
+    const pDoc    = snap.docs[0];
+    const updated = (pDoc.data().payouts || []).map(p => ({ ...p, status: 'paid' }));
+    await updateDoc(doc(db, 'lead_payouts', pDoc.id), { payouts: updated, status: 'paid', paidAt: serverTimestamp() });
+    await updateDoc(doc(db, 'lead_requests', leadId), { leadFeePaid: true, updatedAt: serverTimestamp() });
+    const lead = _allLeads.find(l => l.id === leadId);
+    if (lead) lead.leadFeePaid = true;
+    document.getElementById('_adminPayoutModal')?.remove();
+    showToast('All payouts marked paid!', 'success');
+  } catch(e) {
+    showToast('Could not mark as paid', 'error');
   }
 };
 
