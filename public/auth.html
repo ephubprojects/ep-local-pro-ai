@@ -545,6 +545,7 @@
     })();
 
     // ── Pre-fill sponsor from URL param ?ref=USERNAME ─────────────────────────
+    const HOUSE_SPONSOR = 'ephub'; // EP HUB owner — earns L1 on all direct/organic signups
     const urlParams = new URLSearchParams(window.location.search);
     const refParam = urlParams.get('ref');
     const demoParam = urlParams.get('demo');
@@ -666,7 +667,10 @@
       const phone      = document.getElementById('signup-phone').value.trim();
       const password   = document.getElementById('signup-password').value;
       const confirm    = document.getElementById('signup-confirm').value;
-      const sponsor    = document.getElementById('signup-sponsor').value.trim();
+      // Use ref/entered sponsor or fall back to house sponsor for direct signups
+      const sponsorRaw = document.getElementById('signup-sponsor').value.trim();
+      const isRefLocked = !!document.getElementById('signup-sponsor').readOnly;
+      const sponsor    = sponsorRaw || HOUSE_SPONSOR;
       const plan       = document.querySelector('input[name="plan"]:checked')?.value || 'starter';
 
       if (!firstName || !lastName || !username || !email || !phone || !password || !confirm) {
@@ -718,8 +722,8 @@
           demoId: demoParam || null
         });
 
-        // Write referral record if sponsored
-        if (sponsor) {
+        // Write referral record when sponsor came from a ref link (not house default)
+        if (sponsorRaw || isRefLocked) {
           const { addDoc, collection } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
           await addDoc(collection(db, 'ep_referrals'), {
             sponsorUsername: sponsor,
