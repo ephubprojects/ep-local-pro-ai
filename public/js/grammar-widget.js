@@ -222,6 +222,28 @@
     }
     .gst-swap:hover { background: #f1f5f9; color: #1e40af; }
 
+    .gst-mic {
+      background: #f1f5f9; border: 1.5px solid #e2e8f0;
+      border-radius: 8px; cursor: pointer; padding: 7px 10px;
+      font-size: .9rem; transition: all .13s; flex-shrink: 0;
+      color: #374151; display: flex; align-items: center; gap: 4px;
+      font-weight: 600; font-size: .78rem;
+    }
+    .gst-mic:hover { background: #e2e8f0; }
+    .gst-mic.gst-recording {
+      background: #fee2e2; border-color: #ef4444; color: #dc2626;
+      animation: gst-pulse 1.1s ease-in-out infinite;
+    }
+    @keyframes gst-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.45); }
+      50%       { box-shadow: 0 0 0 7px rgba(239,68,68,0); }
+    }
+
+    .gst-mic-status {
+      font-size: .72rem; color: #ef4444; font-weight: 600;
+      text-align: center; letter-spacing: .3px;
+    }
+
     @media (max-width: 480px) {
       #gst-panel { width: calc(100vw - 24px); left: 12px; bottom: 80px; }
       #gst-fab   { left: 12px; }
@@ -260,8 +282,10 @@
         <div class="gst-row">
           <select id="gst-g-lang" class="gst-sel">${gOpts()}</select>
           <button class="gst-btn gst-ghost" onclick="window._gstGrab('gst-g-text')" title="Grab highlighted text from page">📋 Grab</button>
+          <button class="gst-mic" id="gst-g-mic" onclick="window._gstVoice('g')" title="Voice input — speak in selected language">🎙 Speak</button>
         </div>
-        <textarea id="gst-g-text" placeholder="Paste or type text to check…" rows="5"
+        <div id="gst-g-micstatus" class="gst-mic-status" style="display:none;">🔴 Listening… click Stop when done</div>
+        <textarea id="gst-g-text" placeholder="Paste, type, or use 🎙 Speak to dictate your text…" rows="5"
           oninput="window._gstWc(this,'gst-g-wc')"></textarea>
         <div id="gst-g-wc" class="gst-wc"></div>
         <button id="gst-g-btn" class="gst-btn gst-primary gst-full" onclick="window._gstCheck()">
@@ -277,13 +301,15 @@
           <button class="gst-swap" onclick="window._gstSwap()" title="Swap languages">⇄</button>
           <select id="gst-t-to" class="gst-sel">${tOpts('es')}</select>
         </div>
-        <textarea id="gst-t-text" placeholder="Text to translate…" rows="4"
-          oninput="window._gstWc(this,'gst-t-wc')"></textarea>
-        <div id="gst-t-wc" class="gst-wc"></div>
         <div class="gst-row">
           <button class="gst-btn gst-ghost" onclick="window._gstGrab('gst-t-text')" title="Grab highlighted text">📋 Grab</button>
-          <button id="gst-t-btn" class="gst-btn gst-primary" onclick="window._gstTranslate()" style="flex:1;">Translate</button>
+          <button class="gst-mic" id="gst-t-mic" onclick="window._gstVoice('t')" title="Voice input — speaks in From language">🎙 Speak</button>
         </div>
+        <div id="gst-t-micstatus" class="gst-mic-status" style="display:none;">🔴 Listening… click Stop when done</div>
+        <textarea id="gst-t-text" placeholder="Paste, type, or use 🎙 Speak to dictate…" rows="4"
+          oninput="window._gstWc(this,'gst-t-wc')"></textarea>
+        <div id="gst-t-wc" class="gst-wc"></div>
+        <button id="gst-t-btn" class="gst-btn gst-primary gst-full" onclick="window._gstTranslate()">Translate</button>
         <div id="gst-t-output" style="display:none;"></div>
         <div id="gst-t-copy" style="display:none;justify-content:flex-end;">
           <button class="gst-btn gst-ghost" onclick="window._gstCopy()" style="font-size:.76rem;padding:5px 12px;">📋 Copy Translation</button>
@@ -437,6 +463,100 @@
       btn.textContent = '✅ Copied!';
       setTimeout(() => { btn.textContent = orig; }, 1500);
     });
+  };
+
+  // ── Voice input ──────────────────────────────────────────────────────
+  // Maps grammar lang codes → SpeechRecognition BCP-47 locale
+  function _gstGLang(code) {
+    return { 'es': 'es-ES', 'fr': 'fr-FR', 'it': 'it-IT',
+             'nl': 'nl-NL', 'ar': 'ar-SA' }[code] || code;
+  }
+  // Maps translate short codes → SpeechRecognition BCP-47 locale
+  function _gstTLang(code) {
+    return {
+      'en': 'en-US', 'es': 'es-ES', 'fr': 'fr-FR', 'pt': 'pt-BR',
+      'de': 'de-DE', 'it': 'it-IT', 'zh': 'zh-CN', 'ja': 'ja-JP',
+      'ko': 'ko-KR', 'ar': 'ar-SA', 'hi': 'hi-IN', 'ru': 'ru-RU',
+      'nl': 'nl-NL', 'pl': 'pl-PL', 'tr': 'tr-TR', 'uk': 'uk-UA',
+      'id': 'id-ID', 'vi': 'vi-VN',
+    }[code] || code;
+  }
+
+  let _gstRec      = null;  // SpeechRecognition instance
+  let _gstRecActive = false; // whether currently recording
+  let _gstFinal    = '';    // accumulated final transcript
+
+  window._gstVoice = (pane) => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      alert('Voice input is not supported in this browser.\nPlease use Google Chrome or Microsoft Edge.');
+      return;
+    }
+
+    const micBtn   = document.getElementById(`gst-${pane}-mic`);
+    const statusEl = document.getElementById(`gst-${pane}-micstatus`);
+    const textarea = document.getElementById(pane === 'g' ? 'gst-g-text' : 'gst-t-text');
+    const wcId     = pane === 'g' ? 'gst-g-wc' : 'gst-t-wc';
+
+    // If already recording — stop
+    if (_gstRecActive) {
+      _gstRec?.stop();
+      return;
+    }
+
+    const lang = pane === 'g'
+      ? _gstGLang(document.getElementById('gst-g-lang').value)
+      : _gstTLang(document.getElementById('gst-t-from').value);
+
+    _gstRec = new SR();
+    _gstRec.lang = lang;
+    _gstRec.continuous = true;
+    _gstRec.interimResults = true;
+    _gstFinal = textarea.value.trim();
+
+    _gstRec.onstart = () => {
+      _gstRecActive = true;
+      micBtn.classList.add('gst-recording');
+      micBtn.innerHTML = '⏹ Stop';
+      micBtn.title = 'Click to stop recording';
+      if (statusEl) statusEl.style.display = 'block';
+    };
+
+    _gstRec.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          _gstFinal += (_gstFinal && !_gstFinal.endsWith(' ') ? ' ' : '') + t;
+        } else {
+          interim += t;
+        }
+      }
+      textarea.value = _gstFinal + (interim ? ' ' + interim : '');
+      window._gstWc(textarea, wcId);
+    };
+
+    _gstRec.onerror = (e) => {
+      if (e.error === 'not-allowed') {
+        alert('Microphone access denied.\nPlease allow microphone access in your browser settings and try again.');
+      } else if (e.error === 'language-not-supported') {
+        alert(`Voice input is not supported for the selected language in this browser.\nTry English or Spanish.`);
+      } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+        console.warn('Speech recognition error:', e.error);
+      }
+    };
+
+    _gstRec.onend = () => {
+      _gstRecActive = false;
+      micBtn.classList.remove('gst-recording');
+      micBtn.innerHTML = '🎙 Speak';
+      micBtn.title = 'Voice input';
+      if (statusEl) statusEl.style.display = 'none';
+      textarea.value = _gstFinal;
+      window._gstWc(textarea, wcId);
+    };
+
+    _gstRec.start();
   };
 
   // ── Drag ─────────────────────────────────────────────────────────────
