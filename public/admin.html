@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -65,6 +65,10 @@
     </a>
     <a data-nav="material-search">
       <span class="nav-icon">🔩</span> Material Search
+    </a>
+    <a data-nav="materials" id="adminMaterialsNav">
+      <span class="nav-icon">🏗️</span> Materials Orders
+      <span id="adminMaterialsBadge" style="display:none;background:#ef4444;color:#fff;border-radius:20px;font-size:0.65rem;font-weight:700;padding:1px 6px;margin-left:4px;">0</span>
     </a>
     <a data-nav="profile">
       <span class="nav-icon">👤</span> Profile
@@ -1659,6 +1663,54 @@
 
     </div><!-- /reward-cards -->
 
+    <!-- ══════════════ MATERIALS ORDERS ══════════════ -->
+    <div data-section="materials" class="hidden">
+
+      <!-- Stats row -->
+      <div class="stats-grid" style="margin-bottom:18px;">
+        <div class="stat-card"><div class="stat-value" id="matStatPending">0</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card"><div class="stat-value" id="matStatQuoted">0</div><div class="stat-label">Quoted</div></div>
+        <div class="stat-card"><div class="stat-value" id="matStatOrdered">0</div><div class="stat-label">Ordered</div></div>
+        <div class="stat-card"><div class="stat-value" id="matStatDone">0</div><div class="stat-label">Delivered</div></div>
+        <div class="stat-card"><div class="stat-value" id="matStatRevenue">$0</div><div class="stat-label">Monthly Revenue</div></div>
+      </div>
+
+      <!-- Action bar -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="btn-primary" onclick="window._matOpenFerguson()">🏗️ Ferguson Portal</button>
+      </div>
+      <div class="mat-filter-bar" id="matFilterTabs">
+        <button class="mat-tab active" data-mat-filter="all">
+          <span class="mat-tab-icon">📋</span> All <span class="mat-tab-count" id="matTabCountAll">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="pending">
+          <span class="mat-tab-icon">⏳</span> Pending <span class="mat-tab-count" id="matTabCountPending">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="quoted">
+          <span class="mat-tab-icon">💬</span> Quoted <span class="mat-tab-count" id="matTabCountQuoted">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="paid">
+          <span class="mat-tab-icon">💳</span> Paid <span class="mat-tab-count" id="matTabCountPaid">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="ordered">
+          <span class="mat-tab-icon">📦</span> Ordered <span class="mat-tab-count" id="matTabCountOrdered">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="ready">
+          <span class="mat-tab-icon">✅</span> Ready <span class="mat-tab-count" id="matTabCountReady">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="delivered">
+          <span class="mat-tab-icon">🏁</span> Delivered <span class="mat-tab-count" id="matTabCountDelivered">0</span>
+        </button>
+        <button class="mat-tab" data-mat-filter="return_requested">
+          <span class="mat-tab-icon">↩️</span> Returns <span class="mat-tab-count" id="matTabCountReturns">0</span>
+        </button>
+      </div>
+
+      <!-- Orders list -->
+      <div id="matOrdersList"><div class="empty-state"><p>Loading…</p></div></div>
+
+    </div><!-- /materials -->
+
 
   </div><!-- /admin-content -->
 </main>
@@ -2498,6 +2550,36 @@
   </div>
 </div>
 
-<script type="module" src="/js/admin.js?v=6"></script>
+<!-- ══════════════ MODAL: Change User Email ══════════════ -->
+<div class="modal-overlay hidden" id="changeEmailModal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-header">
+      <h3>Change Email Address</h3>
+      <button class="modal-close" data-close="changeEmailModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="changeEmailUid" />
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:16px;">
+        <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:4px;">User</p>
+        <p style="font-size:0.95rem;font-weight:600;color:#0f172a;" id="changeEmailName"></p>
+        <p style="font-size:0.78rem;color:#94a3b8;margin-top:8px;margin-bottom:2px;">Current email</p>
+        <p style="font-size:0.88rem;color:#475569;font-family:monospace;" id="changeEmailCurrent"></p>
+      </div>
+      <div class="form-group">
+        <label for="changeEmailNew">New Email Address</label>
+        <input type="email" id="changeEmailNew" placeholder="new@example.com" autocomplete="off"
+          onkeydown="if(event.key==='Enter') window._adminChangeEmailSubmit()" />
+      </div>
+      <div id="changeEmailMsg" style="display:none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="changeEmailModal">Cancel</button>
+      <button class="btn-primary" id="changeEmailSaveBtn" onclick="window._adminChangeEmailSubmit()">Save New Email</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/js/admin.js?v=11"></script>
+  <script src="/js/grammar-widget.js" defer></script>
 </body>
 </html>

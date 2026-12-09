@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -518,8 +518,26 @@
     import { auth, db } from '/js/firebase.js';
     import {
       signInWithEmailAndPassword,
-      createUserWithEmailAndPassword
+      createUserWithEmailAndPassword,
+      signInWithCustomToken
     } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+
+    // ── Quick Access auto-login (?qt=<custom-token>) ─────────────────────
+    (async () => {
+      const qt = new URLSearchParams(window.location.search).get('qt');
+      if (!qt) return;
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      try {
+        await signInWithCustomToken(auth, qt);
+        window.location.href = '/dashboard';
+      } catch (e) {
+        const banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#c0392b;color:#fff;text-align:center;padding:12px 16px;z-index:9999;font-weight:600;';
+        banner.textContent = 'Quick Access link expired or invalid. Please log in again.';
+        document.body.appendChild(banner);
+        setTimeout(() => banner.remove(), 6000);
+      }
+    })();
     import {
       collection, doc,
       getDoc, getDocs,
@@ -810,5 +828,6 @@
     // Switch to signup tab if ref/demo param present (runs after switchTab defined)
     if (refParam || demoParam) switchTab('signup');
   </script>
+  <script src="/js/grammar-widget.js" defer></script>
 </body>
 </html>
