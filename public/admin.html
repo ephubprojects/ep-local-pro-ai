@@ -54,6 +54,9 @@
     <a data-nav="jobPhotos">
       <span class="nav-icon">📸</span> Job Photos
     </a>
+    <a data-nav="job-advisor">
+      <span class="nav-icon">🔧</span> Job Advisor AI
+    </a>
     <a data-nav="qrCodes">
       <span class="nav-icon">📱</span> QR Codes
     </a>
@@ -1710,6 +1713,80 @@
       <div id="matOrdersList"><div class="empty-state"><p>Loading…</p></div></div>
 
     </div><!-- /materials -->
+
+
+    <!-- ════════════ SECTION: Job Advisor AI ════════════ -->
+    <div data-section="job-advisor" class="hidden">
+
+      <div class="section-card" style="max-width:860px;">
+        <div class="section-card-header">
+          <div>
+            <h2 style="margin:0;">🔧 Job Advisor AI</h2>
+            <p style="margin:4px 0 0;font-size:.85rem;color:#64748b;">AI-powered installation diagnostics, troubleshooting &amp; professional recommendations</p>
+          </div>
+        </div>
+
+        <!-- Input form -->
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px;">
+          <div>
+            <label style="display:block;font-size:.8rem;font-weight:700;color:#374151;margin-bottom:5px;">Product / Job Type</label>
+            <input id="jaProduct" type="text"
+              placeholder="e.g. Sterling Fiberglass 4-Piece Shower Enclosure, Moen Shower Valve, PVC DWV pipe…"
+              style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:.88rem;outline:none;transition:border-color .15s;"
+              onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();window.adminAskJobAdvisor();}" />
+          </div>
+          <div>
+            <label style="display:block;font-size:.8rem;font-weight:700;color:#374151;margin-bottom:5px;">Describe the issue or question</label>
+            <textarea id="jaQuestion" rows="4"
+              placeholder="e.g. Do the wall joins need silicone sealant and if so which type and where exactly should it be applied?"
+              style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:.88rem;resize:vertical;outline:none;font-family:inherit;line-height:1.55;transition:border-color .15s;"
+              onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="jaAskBtn" onclick="window.adminAskJobAdvisor()"
+              style="background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;border:none;border-radius:9px;padding:10px 22px;font-size:.86rem;font-weight:700;cursor:pointer;transition:opacity .15s;">
+              🤖 Get AI Advice
+            </button>
+            <button onclick="window.adminClearJobAdvisor()"
+              style="background:#f1f5f9;color:#374151;border:1.5px solid #e2e8f0;border-radius:9px;padding:10px 18px;font-size:.86rem;font-weight:600;cursor:pointer;">
+              🗑 Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Answer -->
+        <div id="jaResult" style="display:none;margin-top:20px;border-top:1.5px solid #f1f5f9;padding-top:18px;">
+          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;margin-bottom:10px;">AI Diagnosis &amp; Recommendations</div>
+          <div id="jaAnswer" style="font-size:.88rem;line-height:1.75;color:#1e293b;white-space:pre-wrap;"></div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="window.adminCopyJobAnswer()"
+              style="background:#f1f5f9;border:1.5px solid #e2e8f0;border-radius:7px;padding:6px 14px;font-size:.77rem;font-weight:600;cursor:pointer;color:#374151;">
+              📋 Copy Answer
+            </button>
+            <button onclick="window.adminSaveJobConsultation()"
+              style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:7px;padding:6px 14px;font-size:.77rem;font-weight:600;cursor:pointer;color:#15803d;">
+              💾 Save to History
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="section-card" style="max-width:860px;margin-top:20px;">
+        <div class="section-card-header" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:.95rem;">📋 Recent Consultations</h3>
+          <button onclick="window.adminLoadJobHistory()"
+            style="background:none;border:1.5px solid #e2e8f0;border-radius:7px;padding:5px 12px;font-size:.77rem;cursor:pointer;color:#64748b;">
+            ↺ Refresh
+          </button>
+        </div>
+        <div id="jaHistory">
+          <div style="color:#94a3b8;font-size:.85rem;text-align:center;padding:24px 0;">No saved consultations yet.</div>
+        </div>
+      </div>
+
+    </div><!-- /job-advisor -->
 
 
   </div><!-- /admin-content -->

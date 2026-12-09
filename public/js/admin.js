@@ -511,9 +511,11 @@ function showSection(name) {
     calendar:      'Calendar',
     'market-rate':     'Market Rate Calculator',
     'material-search': 'Material Pricing Search',
+    'job-advisor':     'Job Advisor AI',
     profile:           'My Profile',
     settings:          'Settings',
-    'reward-cards':    'Reward Cards'
+    'reward-cards':    'Reward Cards',
+    materials:         'Materials Orders'
   };
   const titleEl = document.getElementById('pageTitle');
   if (titleEl) titleEl.textContent = titles[name] || name;
@@ -536,6 +538,8 @@ function showSection(name) {
   if (name === 'qrCodes')     adminLoadQrCodes();
   if (name === 'calendar')     { loadCalendarConfig(); window._adminLoadBookings(); }
   if (name === 'reward-cards') loadAdminRewardCards();
+  if (name === 'materials')    loadMaterialsOrders();
+  if (name === 'job-advisor')  window.adminLoadJobHistory();
   if (name === 'market-rate')  _mrRenderHistory(document.getElementById('mrHistoryAdmin'), (svc, cty) => {
     const s = document.getElementById('mrServiceAdmin');
     const c = document.getElementById('mrCityAdmin');
@@ -543,6 +547,154 @@ function showSection(name) {
     if (c) c.value = cty;
     window._mrGetRatesAdmin();
   });
+}
+
+// ============================================================
+// JOB ADVISOR AI
+// ============================================================
+let _jaCurrentAnswer = '';
+let _jaCurrentProduct = '';
+let _jaCurrentQuestion = '';
+
+window.adminAskJobAdvisor = async () => {
+  const product  = document.getElementById('jaProduct')?.value?.trim();
+  const question = document.getElementById('jaQuestion')?.value?.trim();
+  const btn      = document.getElementById('jaAskBtn');
+  const result   = document.getElementById('jaResult');
+  const answer   = document.getElementById('jaAnswer');
+
+  if (!product)  { alert('Please enter the product or job type.'); return; }
+  if (!question) { alert('Please describe your issue or question.'); return; }
+
+  btn.disabled = true; btn.textContent = '⏳ Analyzing…';
+  result.style.display = 'block';
+  answer.textContent = 'Consulting AI advisor…';
+
+  try {
+    const res  = await fetch('/.netlify/functions/job-advisor', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ product, question }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'AI service error');
+
+    _jaCurrentAnswer   = data.answer || '';
+    _jaCurrentProduct  = product;
+    _jaCurrentQuestion = question;
+    answer.textContent = _jaCurrentAnswer;
+  } catch (e) {
+    answer.textContent = `⚠️ Error: ${e.message}`;
+  }
+
+  btn.disabled = false; btn.textContent = '🤖 Get AI Advice';
+};
+
+window.adminClearJobAdvisor = () => {
+  const p = document.getElementById('jaProduct');
+  const q = document.getElementById('jaQuestion');
+  const r = document.getElementById('jaResult');
+  if (p) p.value = '';
+  if (q) q.value = '';
+  if (r) r.style.display = 'none';
+  _jaCurrentAnswer = _jaCurrentProduct = _jaCurrentQuestion = '';
+};
+
+window.adminCopyJobAnswer = () => {
+  if (!_jaCurrentAnswer) return;
+  navigator.clipboard.writeText(_jaCurrentAnswer).then(() => {
+    const btn = document.querySelector('#jaResult button');
+    if (btn) { const o = btn.textContent; btn.textContent = '✅ Copied!'; setTimeout(() => { btn.textContent = o; }, 1500); }
+  });
+};
+
+window.adminSaveJobConsultation = async () => {
+  if (!_jaCurrentAnswer) return;
+  try {
+    await addDoc(collection(db, 'jobAdvisorHistory'), {
+      product:   _jaCurrentProduct,
+      question:  _jaCurrentQuestion,
+      answer:    _jaCurrentAnswer,
+      createdAt: serverTimestamp(),
+    });
+    alert('✅ Saved to history!');
+    window.adminLoadJobHistory();
+  } catch (e) {
+    alert('Save failed: ' + e.message);
+  }
+};
+
+window.adminLoadJobHistory = async () => {
+  const container = document.getElementById('jaHistory');
+  if (!container) return;
+  container.innerHTML = '<div style="color:#94a3b8;font-size:.85rem;text-align:center;padding:16px 0;">Loading…</div>';
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'jobAdvisorHistory'),
+      orderBy('createdAt', 'desc'),
+      limit(20)
+    ));
+    if (snap.empty) {
+      container.innerHTML = '<div style="color:#94a3b8;font-size:.85rem;text-align:center;padding:24px 0;">No saved consultations yet.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    snap.forEach(d => {
+      const item = d.data();
+      const date = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+      const card = document.createElement('div');
+      card.style.cssText = 'border:1.5px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:12px;';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <div style="font-weight:700;font-size:.88rem;color:#1e293b;">${_escHtml(item.product || '—')}</div>
+            <div style="font-size:.8rem;color:#64748b;margin-top:2px;">${_escHtml(item.question || '')}</div>
+          </div>
+          <div style="font-size:.73rem;color:#94a3b8;white-space:nowrap;">${date}</div>
+        </div>
+        <details style="cursor:pointer;">
+          <summary style="font-size:.79rem;color:#3b82f6;font-weight:600;list-style:none;user-select:none;">▶ View Answer</summary>
+          <div style="margin-top:10px;font-size:.83rem;line-height:1.7;color:#374151;white-space:pre-wrap;border-top:1px solid #f1f5f9;padding-top:10px;">${_escHtml(item.answer || '')}</div>
+        </details>
+        <div style="margin-top:8px;display:flex;gap:6px;">
+          <button onclick="window._jaReload('${d.id}')" style="background:none;border:1.5px solid #e2e8f0;border-radius:6px;padding:4px 10px;font-size:.74rem;cursor:pointer;color:#374151;">↩ Load</button>
+          <button onclick="window._jaDelete('${d.id}',this)" style="background:none;border:1.5px solid #fecaca;border-radius:6px;padding:4px 10px;font-size:.74rem;cursor:pointer;color:#ef4444;">🗑</button>
+        </div>`;
+      container.appendChild(card);
+      card._jaData = item;
+    });
+  } catch (e) {
+    container.innerHTML = `<div style="color:#dc2626;font-size:.83rem;padding:12px;">${e.message}</div>`;
+  }
+};
+
+window._jaReload = async (docId) => {
+  const snap = await getDoc(doc(db, 'jobAdvisorHistory', docId));
+  if (!snap.exists()) return;
+  const item = snap.data();
+  const p = document.getElementById('jaProduct');
+  const q = document.getElementById('jaQuestion');
+  const r = document.getElementById('jaResult');
+  const a = document.getElementById('jaAnswer');
+  if (p) p.value = item.product || '';
+  if (q) q.value = item.question || '';
+  _jaCurrentProduct  = item.product  || '';
+  _jaCurrentQuestion = item.question || '';
+  _jaCurrentAnswer   = item.answer   || '';
+  if (a) a.textContent = _jaCurrentAnswer;
+  if (r) r.style.display = 'block';
+};
+
+window._jaDelete = async (docId, btn) => {
+  if (!confirm('Delete this consultation from history?')) return;
+  try {
+    await deleteDoc(doc(db, 'jobAdvisorHistory', docId));
+    btn.closest('div[style]').remove();
+  } catch (e) { alert('Delete failed: ' + e.message); }
+};
+
+function _escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 // ============================================================
@@ -1294,7 +1446,10 @@ function renderUsersTable(users) {
           ${aiOn ? 'ON' : 'OFF'}
         </button>
       </td>
-      <td><button class="btn-action danger" onclick="window._adminCancelUser('${escAttr(u.id)}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'this user')}')">Cancel</button></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn-action" onclick="window._adminChangeEmail('${escAttr(u.id)}','${escAttr(u.email||'')}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'User')}')">✉ Email</button>
+        <button class="btn-action danger" onclick="window._adminCancelUser('${escAttr(u.id)}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'this user')}')">Cancel</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -1425,7 +1580,10 @@ function renderLocalBizTable(list) {
           <span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">🎥 ${wtPlan === 'pro' ? '200' : '100'} att.</span>
         </div>
       </td>
-      <td><button class="btn-action danger" onclick="window._adminCancelUser('${escAttr(u.id)}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'this user')}')">Cancel</button></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn-action" onclick="window._adminChangeEmail('${escAttr(u.id)}','${escAttr(u.email||'')}','${escAttr(u.companyName||u.email||'Business')}')">✉ Email</button>
+        <button class="btn-action danger" onclick="window._adminCancelUser('${escAttr(u.id)}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'this user')}')">Cancel</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -2562,6 +2720,55 @@ window._adminDeleteCat       = id => deleteCustomCategory(id);
 window._adminCancelUser      = (uid, name) => cancelUserAccount(uid, name);
 window.filterUsers           = filterUsers;
 window.filterLocalBiz        = filterLocalBiz;
+
+window._adminChangeEmail = function(uid, currentEmail, displayName) {
+  // Populate and open the modal
+  document.getElementById('changeEmailUid').value          = uid;
+  document.getElementById('changeEmailCurrent').textContent = currentEmail || '—';
+  document.getElementById('changeEmailName').textContent    = displayName  || 'User';
+  document.getElementById('changeEmailNew').value           = '';
+  document.getElementById('changeEmailMsg').style.display   = 'none';
+  document.getElementById('changeEmailModal').classList.remove('hidden');
+};
+
+window._adminChangeEmailSubmit = async function() {
+  const uid      = document.getElementById('changeEmailUid').value.trim();
+  const newEmail = document.getElementById('changeEmailNew').value.trim().toLowerCase();
+  const msgEl    = document.getElementById('changeEmailMsg');
+
+  const setMsg = (txt, ok) => {
+    msgEl.style.display = 'block';
+    msgEl.textContent   = txt;
+    msgEl.style.cssText = `display:block;padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-top:10px;background:${ok?'#f0fdf4':'#fef2f2'};color:${ok?'#16a34a':'#ef4444'};border:1px solid ${ok?'#bbf7d0':'#fecaca'};`;
+  };
+
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+    setMsg('Please enter a valid email address.', false); return;
+  }
+
+  const btn = document.getElementById('changeEmailSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  try {
+    const res = await fetch('/.netlify/functions/change-user-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: 'eplp_admin_v1_dc418cdc015542c4', uid, newEmail })
+    });
+    const data = await res.json();
+    if (!res.ok) { setMsg(data.error || 'Error updating email.', false); return; }
+    setMsg(`Email updated to ${newEmail}`, true);
+    setTimeout(() => {
+      document.getElementById('changeEmailModal').classList.add('hidden');
+      loadUsers();
+      if (typeof renderLocalBizTable === 'function') loadLocalBiz?.();
+    }, 1500);
+  } catch (e) {
+    setMsg('Network error: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save New Email';
+  }
+};
 
 // ── Admin Documents ───────────────────────────────────────────
 let adminAllDocs        = [];
@@ -6257,6 +6464,22 @@ window._createLeadPayout = async function(leadId) {
       payouts, totalPayoutAmount: totalOut, companyKeeps: parseFloat((leadFee - totalOut).toFixed(2)),
       status: 'pending', createdAt: serverTimestamp(),
     });
+    // Bridge lead fee commissions → EP HUB centralized payout panel
+    if (payouts.length > 0) {
+      fetch('https://ephub.ai/.netlify/functions/record-commission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          secret: 'eph_lead_bridge_v1',
+          leadId,
+          leadTitle: lead.title || '',
+          contractorName: lead.assignedToName || '',
+          jobValue,
+          leadFee,
+          payouts: payouts.map(p => ({ level: p.level, username: p.username, rate: p.rate, amount: p.amount }))
+        })
+      }).catch(() => {}); // fire-and-forget — EP HUB side is non-blocking
+    }
     await updateDoc(doc(db, 'lead_requests', leadId), { jobValue, leadFee, status: 'completed', updatedAt: serverTimestamp() });
     if (lead) { lead.jobValue = jobValue; lead.leadFee = leadFee; lead.status = 'completed'; }
     document.getElementById('_adminPayoutModal')?.remove();
@@ -7415,3 +7638,238 @@ document.querySelectorAll('[data-nav]').forEach(link => {
     link.addEventListener('click', () => _adminLoadPricing());
   }
 });
+
+// ============================================================
+// MATERIALS ORDERS
+// ============================================================
+let _matAllOrders = [];
+let _matFilter    = 'all';
+
+const MAT_STATUS_FLOW = ['pending','quoted','paid','ordered','ready','delivered'];
+const MAT_STATUS_LABEL = { pending:'Pending', quoted:'Quoted', paid:'Paid', ordered:'Ordered', ready:'Ready for Pickup', delivered:'Delivered', return_requested:'Return Requested', returned:'Returned' };
+const MAT_STATUS_COLOR = { pending:'#f59e0b', quoted:'#3b82f6', paid:'#8b5cf6', ordered:'#06b6d4', ready:'#10b981', delivered:'#6b7280', return_requested:'#ef4444', returned:'#94a3b8' };
+
+async function loadMaterialsOrders() {
+  const list = document.getElementById('matOrdersList');
+  if (!list) return;
+  list.innerHTML = '<div class="empty-state"><p>Loading…</p></div>';
+
+  // Filter tab listeners (once)
+  if (!window._matTabsReady) {
+    window._matTabsReady = true;
+    document.getElementById('matFilterTabs')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-mat-filter]');
+      if (!btn) return;
+      _matFilter = btn.dataset.matFilter;
+      document.querySelectorAll('[data-mat-filter]').forEach(b => b.classList.toggle('active', b === btn));
+      _matRender();
+    });
+  }
+
+  try {
+    const q = query(collection(db, 'material_requests'), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
+    _matAllOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _matUpdateStats();
+    _matRender();
+  } catch (e) {
+    list.innerHTML = '<div class="empty-state"><p>Error loading orders: ' + e.message + '</p></div>';
+  }
+}
+
+function _matUpdateStats() {
+  const now   = new Date();
+  const month = now.getMonth();
+  const year  = now.getFullYear();
+  const counts = { pending:0, quoted:0, paid:0, ordered:0, ready:0, delivered:0, return_requested:0 };
+  let revenue = 0;
+  _matAllOrders.forEach(o => {
+    if (counts[o.status] !== undefined) counts[o.status]++;
+    if (o.status === 'delivered' && o.adminTotal) {
+      const d = o.deliveredAt ? new Date(o.deliveredAt) : null;
+      if (!d || (d.getMonth() === month && d.getFullYear() === year)) revenue += (o.adminTotal || 0);
+    }
+  });
+  // Stat cards
+  document.getElementById('matStatPending').textContent  = counts.pending;
+  document.getElementById('matStatQuoted').textContent   = counts.quoted;
+  document.getElementById('matStatOrdered').textContent  = counts.ordered;
+  document.getElementById('matStatDone').textContent     = counts.delivered;
+  document.getElementById('matStatRevenue').textContent  = '$' + revenue.toFixed(0);
+  // Tab count badges
+  const total = _matAllOrders.length;
+  const set = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+  set('matTabCountAll',       total);
+  set('matTabCountPending',   counts.pending);
+  set('matTabCountQuoted',    counts.quoted);
+  set('matTabCountPaid',      counts.paid);
+  set('matTabCountOrdered',   counts.ordered);
+  set('matTabCountReady',     counts.ready);
+  set('matTabCountDelivered', counts.delivered);
+  set('matTabCountReturns',   counts.return_requested);
+}
+
+function _matRender() {
+  const list = document.getElementById('matOrdersList');
+  const filtered = _matFilter === 'all' ? _matAllOrders : _matAllOrders.filter(o => o.status === _matFilter);
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state"><p>No orders found.</p></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(o => _matCardHTML(o)).join('');
+}
+
+function _matCardHTML(o) {
+  const statusColor  = MAT_STATUS_COLOR[o.status] || '#6b7280';
+  const statusLabel  = MAT_STATUS_LABEL[o.status] || o.status;
+  const date         = o.createdAt ? new Date(o.createdAt).toLocaleDateString() : '—';
+  const neededBy     = o.neededBy || '—';
+  const delivery     = o.deliveryType === 'delivery' ? '🚚 Delivery' : '🏪 Pickup';
+  const address      = o.jobAddress || '—';
+  const hasSpecial   = (o.items || []).some(it => it.specialOrder);
+  const returnReason = o.returnReason ? `<div style="font-size:0.82rem;color:#ef4444;background:#fef2f2;padding:8px 10px;border-radius:6px;margin-bottom:10px;border:1px solid #fecaca;">↩ Return reason: ${o.returnReason}</div>` : '';
+
+  const itemsHTML = (o.items || []).map((it, i) =>
+    `<div style="display:flex;gap:10px;font-size:0.85rem;padding:4px 0;border-bottom:1px solid #f1f5f9;align-items:center;">
+      <span style="flex:1;font-weight:500;">${i+1}. ${it.description || ''}</span>
+      <span style="color:#64748b;">${it.quantity || ''} ${it.unit || ''}</span>
+      ${it.specialOrder ? `<span style="font-size:0.72rem;padding:1px 7px;border-radius:10px;background:#fef3c7;color:#d97706;font-weight:600;">Special Order</span>` : ''}
+    </div>`
+  ).join('');
+
+  const nextStatus = MAT_STATUS_FLOW[MAT_STATUS_FLOW.indexOf(o.status) + 1];
+  const nextBtn    = nextStatus
+    ? `<button class="btn-sm btn-primary" onclick="window._matAdvanceStatus('${o.id}','${nextStatus}')">→ Mark ${MAT_STATUS_LABEL[nextStatus]}</button>`
+    : '';
+
+  // Return controls: delivered orders can be flagged for return; return_requested can be resolved
+  const returnBtn = o.status === 'delivered'
+    ? `<button class="btn-sm" style="color:#ef4444;border-color:#fecaca;" onclick="window._matRequestReturn('${o.id}')">↩ Process Return</button>`
+    : '';
+  const resolveReturnBtn = o.status === 'return_requested'
+    ? `<button class="btn-sm btn-primary" onclick="window._matAdvanceStatus('${o.id}','returned')">✓ Mark Returned</button>`
+    : '';
+
+  return `<div class="section-card" style="margin-bottom:14px;${o.status === 'return_requested' ? 'border:1px solid #fecaca;' : ''}" id="matCard_${o.id}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div>
+        <strong>${o.contractorName || 'Unknown'}</strong>
+        <span style="font-size:0.8rem;color:#64748b;margin-left:8px;">@${o.contractorUsername || ''}</span>
+        <span style="margin-left:8px;font-size:0.75rem;padding:2px 8px;border-radius:12px;background:${statusColor}20;color:${statusColor};font-weight:600;">${statusLabel}</span>
+        ${hasSpecial ? `<span style="margin-left:6px;font-size:0.72rem;padding:2px 8px;border-radius:12px;background:#fef3c7;color:#d97706;font-weight:600;">⚠ Special Order — No Return</span>` : ''}
+      </div>
+      <span style="font-size:0.8rem;color:#94a3b8;">${date}</span>
+    </div>
+    <div style="font-size:0.82rem;color:#64748b;margin-bottom:8px;">
+      📍 ${address} &nbsp;|&nbsp; ${delivery} &nbsp;|&nbsp; Needed by: ${neededBy}
+    </div>
+    <div style="margin-bottom:10px;">${itemsHTML}</div>
+    ${returnReason}
+    ${o.notes ? `<div style="font-size:0.82rem;color:#475569;background:#f8fafc;padding:8px 10px;border-radius:6px;margin-bottom:10px;">📝 ${o.notes}</div>` : ''}
+
+    <!-- Quote & order ref fields -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="flex:1;min-width:140px;">
+        <label style="font-size:0.78rem;color:#64748b;display:block;margin-bottom:3px;">Our Total ($)</label>
+        <input type="number" id="matTotal_${o.id}" value="${o.adminTotal || ''}" placeholder="0.00"
+          style="width:100%;padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:0.85rem;" />
+      </div>
+      <div style="flex:1;min-width:140px;">
+        <label style="font-size:0.78rem;color:#64748b;display:block;margin-bottom:3px;">Contractor Quoted ($)</label>
+        <input type="number" id="matQuote_${o.id}" value="${o.quotedPrice || ''}" placeholder="0.00"
+          style="width:100%;padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:0.85rem;" />
+      </div>
+      <div style="flex:2;min-width:180px;">
+        <label style="font-size:0.78rem;color:#64748b;display:block;margin-bottom:3px;">Ferguson Order # / Notes</label>
+        <input type="text" id="matFergRef_${o.id}" value="${o.fergusonRef || ''}" placeholder="PO / order reference"
+          style="width:100%;padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:0.85rem;" />
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn-sm" onclick="window._matSaveFields('${o.id}')">💾 Save</button>
+      ${nextBtn}
+      ${resolveReturnBtn}
+      ${returnBtn}
+      <button class="btn-sm" onclick="window._matNotifyContractor('${o.id}')">🔔 Notify Contractor</button>
+      <button class="btn-sm" style="margin-left:auto;" onclick="window._matOpenFerguson('${o.id}')">🏗️ Ferguson</button>
+    </div>
+  </div>`;
+}
+
+window._matOpenFerguson = function(orderId) {
+  if (orderId) {
+    const o = _matAllOrders.find(x => x.id === orderId);
+    if (o && o.items && o.items.length) {
+      const q = encodeURIComponent(o.items[0].description || '');
+      window.open('https://www.ferguson.com/search?q=' + q, '_blank');
+      return;
+    }
+  }
+  window.open('https://www.ferguson.com', '_blank');
+};
+
+window._matSaveFields = async function(orderId) {
+  const total   = parseFloat(document.getElementById('matTotal_' + orderId)?.value) || 0;
+  const quote   = parseFloat(document.getElementById('matQuote_' + orderId)?.value) || 0;
+  const fergRef = document.getElementById('matFergRef_' + orderId)?.value?.trim() || '';
+  try {
+    await updateDoc(doc(db, 'material_requests', orderId), { adminTotal: total, quotedPrice: quote, fergusonRef: fergRef });
+    const o = _matAllOrders.find(x => x.id === orderId);
+    if (o) { o.adminTotal = total; o.quotedPrice = quote; o.fergusonRef = fergRef; }
+    _showToast('Saved');
+  } catch (e) { _showToast('Error: ' + e.message); }
+};
+
+window._matAdvanceStatus = async function(orderId, newStatus) {
+  try {
+    const extra = newStatus === 'delivered' ? { deliveredAt: Date.now() } : newStatus === 'returned' ? { returnedAt: Date.now() } : {};
+    await updateDoc(doc(db, 'material_requests', orderId), { status: newStatus, ...extra });
+    const o = _matAllOrders.find(x => x.id === orderId);
+    if (o) { Object.assign(o, { status: newStatus }, extra); }
+    _matUpdateStats();
+    _matRender();
+  } catch (e) { _showToast('Error: ' + e.message); }
+};
+
+window._matRequestReturn = async function(orderId) {
+  const o = _matAllOrders.find(x => x.id === orderId);
+  if (!o) return;
+
+  const hasSpecial = (o.items || []).some(it => it.specialOrder);
+  const warning    = hasSpecial ? '⚠ This order contains Special Order items — those cannot be returned to Ferguson.\n\nOnly standard stock items are eligible.\n\n' : '';
+  const reason     = prompt(warning + 'Enter return reason (or Cancel to abort):');
+  if (!reason) return;
+
+  try {
+    await updateDoc(doc(db, 'material_requests', orderId), { status: 'return_requested', returnReason: reason.trim(), returnRequestedAt: Date.now() });
+    o.status = 'return_requested';
+    o.returnReason = reason.trim();
+    _matUpdateStats();
+    _matRender();
+    _showToast('Marked as Return Requested');
+  } catch (e) { _showToast('Error: ' + e.message); }
+};
+
+window._matNotifyContractor = async function(orderId) {
+  const o = _matAllOrders.find(x => x.id === orderId);
+  if (!o) return;
+  const quote    = parseFloat(document.getElementById('matQuote_' + orderId)?.value) || o.quotedPrice || 0;
+  const fergRef  = document.getElementById('matFergRef_' + orderId)?.value?.trim() || o.fergusonRef || '';
+  const statusMsg = MAT_STATUS_LABEL[o.status] || o.status;
+  const msgBody   = `Your materials request (${(o.items || []).map(i => i.description).join(', ')}) is now: ${statusMsg}.` +
+                    (quote ? ` Your quoted price: $${quote.toFixed(2)}.` : '') +
+                    (fergRef ? ` Ref: ${fergRef}.` : '');
+  try {
+    await addDoc(collection(db, 'notifications'), {
+      uid:       o.contractorUid || '',
+      type:      'materials_update',
+      title:     'Materials Order Update',
+      body:      msgBody,
+      read:      false,
+      createdAt: Date.now()
+    });
+    _showToast('Contractor notified');
+  } catch (e) { _showToast('Error: ' + e.message); }
+};
