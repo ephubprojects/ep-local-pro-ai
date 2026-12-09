@@ -350,7 +350,7 @@ async function onAdminReady(user) {
       closeSidebar();
       if (name === 'demos')          loadDemos();
       if (name === 'businesses')     loadBusinesses();
-      if (name === 'users')          loadUsers();
+      if (name === 'users')          { loadUsers(); _adminLoadGwGlobal(); }
       if (name === 'localBusiness')   loadLocalBiz();
       if (name === 'material-search') _msLoadUsers();
       if (name === 'categories')     renderCategoriesSection();
@@ -1426,15 +1426,18 @@ function renderUsersTable(users) {
   const tbody = document.getElementById('usersTableBody');
   if (!tbody) return;
   if (!users.length) {
-    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-state-icon">👥</div><p>No users yet.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-state-icon">👥</div><p>No users yet.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = users.map(u => {
     const aiOn = u.aiSupport === true;
+    const gwOn = u.grammarWidget === true;
+    const name = escHTML(((u.firstName || '') + ' ' + (u.lastName || '')).trim() || '—');
+    const uname = escHTML(u.username || '—');
     return `
     <tr>
-      <td>${escHTML(((u.firstName || '') + ' ' + (u.lastName || '')).trim() || '—')}</td>
-      <td class="cell-mono">${escHTML(u.username || '—')}</td>
+      <td>${name}</td>
+      <td class="cell-mono">${uname}</td>
       <td>${escHTML(u.email || '—')}</td>
       <td>${escHTML(u.phone || '—')}</td>
       <td>${escHTML(u.sponsorUsername || '—')}</td>
@@ -1446,12 +1449,60 @@ function renderUsersTable(users) {
           ${aiOn ? 'ON' : 'OFF'}
         </button>
       </td>
+      <td style="text-align:center;">
+        <button class="btn-action ${gwOn ? 'success' : ''}" style="min-width:60px"
+          onclick="window._adminToggleGrammarWidget('${escAttr(u.id)}', '${uname}', ${!gwOn})">
+          ${gwOn ? 'ON' : 'OFF'}
+        </button>
+      </td>
       <td style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="btn-action" onclick="window._adminChangeEmail('${escAttr(u.id)}','${escAttr(u.email||'')}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'User')}')">✉ Email</button>
         <button class="btn-action danger" onclick="window._adminCancelUser('${escAttr(u.id)}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'this user')}')">Cancel</button>
       </td>
     </tr>`;
   }).join('');
+}
+
+// ── Grammar Widget per-user toggle ────────────────────────────────────
+window._adminToggleGrammarWidget = async function(uid, username, enable) {
+  try {
+    await updateDoc(doc(db, 'owners', uid), { grammarWidget: enable });
+    showToast(`Grammar Widget ${enable ? 'enabled' : 'disabled'} for ${username}`, 'success');
+    await loadUsers();
+  } catch (e) {
+    console.error('toggleGrammarWidget error:', e);
+    showToast('Could not update widget access', 'error');
+  }
+};
+
+// ── Grammar Widget global enable / disable all ────────────────────────
+window._adminGrammarWidgetAll = async function(enable) {
+  if (!confirm(`${enable ? 'Enable' : 'Disable'} the Grammar & Translate Widget for ALL users?`)) return;
+  try {
+    await setDoc(doc(db, 'config', 'grammarWidgetAccess'), { globalEnabled: enable }, { merge: true });
+    _adminUpdateGwGlobalStatus(enable);
+    showToast(`Grammar Widget ${enable ? 'enabled' : 'disabled'} for all users`, 'success');
+  } catch (e) {
+    console.error('grammarWidgetAll error:', e);
+    showToast('Could not update global widget access', 'error');
+  }
+};
+
+function _adminUpdateGwGlobalStatus(enabled) {
+  const statusEl = document.getElementById('gwGlobalStatus');
+  const enableBtn = document.getElementById('gwEnableAllBtn');
+  const disableBtn = document.getElementById('gwDisableAllBtn');
+  if (statusEl)   statusEl.textContent = enabled ? '🌐 Globally ON' : '⬛ Per-user control';
+  if (enableBtn)  enableBtn.style.opacity  = enabled ? '.5' : '1';
+  if (disableBtn) disableBtn.style.opacity = enabled ? '1' : '.5';
+}
+
+// Load global grammar widget state when Users section opens
+async function _adminLoadGwGlobal() {
+  try {
+    const snap = await getDoc(doc(db, 'config', 'grammarWidgetAccess'));
+    _adminUpdateGwGlobalStatus(snap.exists() && snap.data().globalEnabled === true);
+  } catch { /* non-critical */ }
 }
 
 window._adminToggleAiSupport = async function(uid, enable) {

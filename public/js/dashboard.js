@@ -114,6 +114,9 @@ async function initDashboard() {
       return;
     }
 
+    // Grammar & Translate widget — inject only if admin enabled it for this user or globally
+    _maybeLoadGrammarWidget(ownerDoc);
+
     // Find the business where ownerId == uid
     const bizQ = query(
       collection(db, 'businesses'),
@@ -252,7 +255,8 @@ function showSection(name) {
     'team':         'Team',
     'hub-channels': 'EP HUB Channels',
     'account':      'Account',
-    'market-rate':  'Market Rate Calculator'
+    'market-rate':  'Market Rate Calculator',
+    materials:      'Materials'
   };
   qs('#pageTitle').textContent = titles[name] || 'Dashboard';
 
@@ -272,6 +276,7 @@ function showSection(name) {
   if (name === 'hub-channels') { loadHubChannels(); }
   if (name === 'account')      { loadAccount(); }
   if (name === 'market-rate') { _mrRenderHistoryDash(); }
+  if (name === 'materials')   { loadMyMaterials(); }
 }
 
 // ── Wire nav + modals (called once after init) ───────────────
@@ -6380,4 +6385,155 @@ async function _deleteHubMemory(memId) {
     console.error('_deleteHubMemory error:', err);
     showToast('Failed to delete.', 'error');
   }
+}
+
+// ============================================================
+// MATERIALS — CONTRACTOR SIDE
+// ============================================================
+const MAT_STATUS_LABEL_DASH = { pending:'Pending', quoted:'Quoted', paid:'Paid', ordered:'Ordered', ready:'Ready for Pickup', delivered:'Delivered' };
+const MAT_STATUS_COLOR_DASH = { pending:'#f59e0b', quoted:'#3b82f6', paid:'#8b5cf6', ordered:'#06b6d4', ready:'#10b981', delivered:'#6b7280' };
+
+async function loadMyMaterials() {
+  const list = document.getElementById('myMatList');
+  if (!list) return;
+  list.innerHTML = '<div class="empty-state"><p>Loading…</p></div>';
+  _matResetForm();
+  if (!currentUser) return;
+  try {
+    const q = query(collection(db, 'material_requests'), where('contractorUid', '==', currentUser.uid), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
+    if (snap.empty) { list.innerHTML = '<div class="empty-state"><p>No requests yet.</p></div>'; return; }
+    list.innerHTML = snap.docs.map(d => _matMyCardHTML({ id: d.id, ...d.data() })).join('');
+  } catch (e) {
+    list.innerHTML = '<div class="empty-state"><p>Error: ' + e.message + '</p></div>';
+  }
+}
+
+const MAT_STATUS_LABEL_DASH_EXTRA = { return_requested: 'Return Requested', returned: 'Returned' };
+const MAT_STATUS_COLOR_DASH_EXTRA = { return_requested: '#ef4444', returned: '#94a3b8' };
+
+function _matMyCardHTML(o) {
+  const statusColor = MAT_STATUS_COLOR_DASH[o.status] || MAT_STATUS_COLOR_DASH_EXTRA[o.status] || '#6b7280';
+  const statusLabel = MAT_STATUS_LABEL_DASH[o.status] || MAT_STATUS_LABEL_DASH_EXTRA[o.status] || o.status;
+  const date        = o.createdAt ? new Date(o.createdAt).toLocaleDateString() : '—';
+  const itemsHTML   = (o.items || []).map((it, i) =>
+    `<span style="font-size:0.83rem;">${i+1}. ${it.description} — ${it.quantity} ${it.unit}${it.specialOrder ? ' <span style="font-size:0.72rem;padding:1px 6px;border-radius:8px;background:#fef3c7;color:#d97706;font-weight:600;">Special Order</span>' : ''}</span>`
+  ).join('<br>');
+  const returnNote = o.returnReason ? `<div style="font-size:0.8rem;color:#ef4444;margin-top:6px;">↩ ${o.returnReason}</div>` : '';
+  return `<div class="section-card" style="margin-bottom:12px;${o.status === 'return_requested' ? 'border:1px solid #fecaca;' : ''}">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+      <div>
+        <span style="font-size:0.75rem;padding:2px 10px;border-radius:12px;background:${statusColor}20;color:${statusColor};font-weight:600;">${statusLabel}</span>
+        ${o.quotedPrice ? `<span style="margin-left:10px;font-size:0.85rem;font-weight:600;">Quoted: $${parseFloat(o.quotedPrice).toFixed(2)}</span>` : ''}
+      </div>
+      <span style="font-size:0.78rem;color:#94a3b8;">${date}</span>
+    </div>
+    <div style="line-height:1.8;">${itemsHTML}</div>
+    ${returnNote}
+    ${o.fergusonRef ? `<div style="font-size:0.8rem;color:#64748b;margin-top:6px;">Ref: ${o.fergusonRef}</div>` : ''}
+  </div>`;
+}
+
+const _matItemRowHTML = () => `<div class="mat-item-row" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+    <input type="text"   class="mat-desc" placeholder="Item description" style="flex:3;min-width:160px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:0.88rem;" />
+    <input type="number" class="mat-qty"  placeholder="Qty" min="1" style="flex:0.8;min-width:60px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:0.88rem;" />
+    <input type="text"   class="mat-unit" placeholder="Unit" style="flex:0.8;min-width:60px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:0.88rem;" />
+    <label style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:#d97706;white-space:nowrap;cursor:pointer;font-weight:500;">
+      <input type="checkbox" class="mat-special" /> Special Order
+    </label>
+  </div>`;
+
+function _matResetForm() {
+  const rows = document.getElementById('matItemRows');
+  if (rows) rows.innerHTML = _matItemRowHTML();
+  const fields = ['matJobAddress','matNeededBy','matNotes'];
+  fields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const radios = document.querySelectorAll('input[name="matDelivery"]');
+  radios.forEach(r => { r.checked = r.value === 'delivery'; });
+  const msg = document.getElementById('matFormMsg');
+  if (msg) { msg.style.display = 'none'; msg.textContent = ''; }
+}
+
+window._matAddItemRow = function() {
+  const rows = document.getElementById('matItemRows');
+  if (!rows) return;
+  if (rows.querySelectorAll('.mat-item-row').length >= 5) { showToast('Max 5 items per request'); return; }
+  const div = document.createElement('div');
+  div.outerHTML; // unused — use insertAdjacentHTML instead
+  rows.insertAdjacentHTML('beforeend', _matItemRowHTML());
+};
+
+window._matSubmitRequest = async function() {
+  const msgEl = document.getElementById('matFormMsg');
+  const setMsg = (txt, ok) => {
+    if (!msgEl) return;
+    msgEl.style.display = 'block';
+    msgEl.textContent   = txt;
+    msgEl.style.cssText = `display:block;padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:10px;background:${ok ? '#f0fdf4' : '#fef2f2'};color:${ok ? '#16a34a' : '#ef4444'};border:1px solid ${ok ? '#bbf7d0' : '#fecaca'};`;
+  };
+
+  if (!currentUser) { setMsg('Please log in first.', false); return; }
+
+  const items = [];
+  document.querySelectorAll('#matItemRows .mat-item-row').forEach(row => {
+    const desc        = row.querySelector('.mat-desc')?.value?.trim();
+    const qty         = row.querySelector('.mat-qty')?.value?.trim();
+    const unit        = row.querySelector('.mat-unit')?.value?.trim();
+    const specialOrder = row.querySelector('.mat-special')?.checked || false;
+    if (desc) items.push({ description: desc, quantity: qty || '1', unit: unit || 'ea', specialOrder });
+  });
+
+  if (!items.length) { setMsg('Add at least one item.', false); return; }
+
+  const jobAddress   = document.getElementById('matJobAddress')?.value?.trim() || '';
+  const neededBy     = document.getElementById('matNeededBy')?.value || '';
+  const notes        = document.getElementById('matNotes')?.value?.trim() || '';
+  const deliveryType = document.querySelector('input[name="matDelivery"]:checked')?.value || 'delivery';
+
+  const data = ownerDoc || {};
+  const contractorName     = data.name || data.businessName || currentUser.displayName || '';
+  const contractorUsername = data.username || '';
+
+  try {
+    setMsg('Submitting…', true);
+    await addDoc(collection(db, 'material_requests'), {
+      contractorUid:      currentUser.uid,
+      contractorName,
+      contractorUsername,
+      items,
+      jobAddress,
+      neededBy,
+      notes,
+      deliveryType,
+      status:    'pending',
+      createdAt: Date.now()
+    });
+    setMsg('Request submitted! We will contact you with a quote soon.', true);
+    _matResetForm();
+    loadMyMaterials();
+  } catch (e) {
+    setMsg('Error: ' + e.message, false);
+  }
+};
+
+
+// ── Grammar & Translate widget — conditional load ─────────────────────
+async function _maybeLoadGrammarWidget(ownerData) {
+  if (ownerData.grammarWidget === true) {
+    _injectGrammarWidget();
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'config', 'grammarWidgetAccess'));
+    if (snap.exists() && snap.data().globalEnabled === true) {
+      _injectGrammarWidget();
+    }
+  } catch { /* non-critical — widget simply won't load */ }
+}
+
+function _injectGrammarWidget() {
+  if (document.getElementById('gst-fab')) return;
+  const s = document.createElement('script');
+  s.src = '/js/grammar-widget.js';
+  document.body.appendChild(s);
 }
