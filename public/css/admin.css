@@ -3518,3 +3518,54 @@ textarea.doc-input { resize: vertical; }
 @media (max-width: 860px) {
   .rc-two-col { grid-template-columns: 1fr; }
 }
+
+/* ── Materials Orders — Status Filter Tabs ──────────────────── */
+.mat-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.mat-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 50px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
+  transition: all .18s ease;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.mat-tab:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.1); }
+.mat-tab .mat-tab-icon { font-size: 1rem; line-height: 1; }
+.mat-tab .mat-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #64748b;
+  transition: all .18s;
+}
+/* Active states per status */
+.mat-tab[data-mat-filter="all"].active        { background: linear-gradient(135deg,#1e293b,#334155); border-color:#1e293b; color:#fff; box-shadow:0 4px 14px rgba(30,41,59,.28); transform:translateY(-1px); }
+.mat-tab[data-mat-filter="pending"].active    { background: linear-gradient(135deg,#b45309,#f59e0b); border-color:#b45309; color:#fff; box-shadow:0 4px 14px rgba(245,158,11,.3);  transform:translateY(-1px); }
+.mat-tab[data-mat-filter="quoted"].active     { background: linear-gradient(135deg,#1d4ed8,#3b82f6); border-color:#1d4ed8; color:#fff; box-shadow:0 4px 14px rgba(59,130,246,.3);  transform:translateY(-1px); }
+.mat-tab[data-mat-filter="paid"].active       { background: linear-gradient(135deg,#6d28d9,#8b5cf6); border-color:#6d28d9; color:#fff; box-shadow:0 4px 14px rgba(139,92,246,.3);  transform:translateY(-1px); }
+.mat-tab[data-mat-filter="ordered"].active    { background: linear-gradient(135deg,#0e7490,#06b6d4); border-color:#0e7490; color:#fff; box-shadow:0 4px 14px rgba(6,182,212,.3);   transform:translateY(-1px); }
+.mat-tab[data-mat-filter="ready"].active      { background: linear-gradient(135deg,#047857,#10b981); border-color:#047857; color:#fff; box-shadow:0 4px 14px rgba(16,185,129,.3);  transform:translateY(-1px); }
+.mat-tab[data-mat-filter="delivered"].active  { background: linear-gradient(135deg,#374151,#6b7280); border-color:#374151; color:#fff; box-shadow:0 4px 14px rgba(107,114,128,.28); transform:translateY(-1px); }
+.mat-tab[data-mat-filter="return_requested"].active { background: linear-gradient(135deg,#b91c1c,#ef4444); border-color:#b91c1c; color:#fff; box-shadow:0 4px 14px rgba(239,68,68,.3); transform:translateY(-1px); }
+/* Count badge color inside active tab */
+.mat-tab.active .mat-tab-count { background: rgba(255,255,255,.25); color: #fff; }

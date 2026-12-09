@@ -62,7 +62,7 @@
       background: linear-gradient(135deg, #1e40af, #2563eb);
       color: #fff;
       border: none;
-      cursor: pointer;
+      cursor: grab;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -70,7 +70,8 @@
       box-shadow: 0 4px 18px rgba(30,64,175,.45);
       transition: transform .15s, box-shadow .15s;
     }
-    #gst-fab:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(30,64,175,.6); }
+    #gst-fab:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(30,64,175,.6); cursor: grab; }
+    #gst-fab:active { cursor: grabbing; }
 
     #gst-fab .gst-tip {
       position: absolute;
@@ -263,8 +264,8 @@
   }
 
   const HTML = `
-    <button id="gst-fab" onclick="window._gstToggle()">
-      ✏️<span class="gst-tip">Grammar · Spelling · Translate</span>
+    <button id="gst-fab">
+      ✏️<span class="gst-tip">Grammar · Spelling · Translate — drag to move</span>
     </button>
 
     <div id="gst-panel">
@@ -360,8 +361,28 @@
 
   // ── Widget functions (exposed globally) ──────────────────────────────
   window._gstToggle = () => {
-    document.getElementById('gst-panel').classList.toggle('gst-open');
+    const panel   = document.getElementById('gst-panel');
+    const opening = !panel.classList.contains('gst-open');
+    panel.classList.toggle('gst-open');
+    if (opening) _gstPositionPanel();
   };
+
+  function _gstPositionPanel() {
+    const fab   = document.getElementById('gst-fab');
+    const panel = document.getElementById('gst-panel');
+    if (!fab || !panel) return;
+    const fr   = fab.getBoundingClientRect();
+    const panW = panel.offsetWidth  || 390;
+    const panH = panel.offsetHeight || 450;
+    let left   = fr.left;
+    let top    = fr.top - panH - 10;
+    if (top < 8)                             top  = fr.bottom + 10;
+    if (left + panW > window.innerWidth - 8) left = window.innerWidth - panW - 8;
+    panel.style.bottom = 'auto';
+    panel.style.right  = 'auto';
+    panel.style.top    = Math.max(8, top) + 'px';
+    panel.style.left   = Math.max(8, left) + 'px';
+  }
 
   window._gstTab = (tab) => {
     document.querySelectorAll('.gst-tab').forEach((el, i) =>
@@ -567,36 +588,88 @@
     _gstRec.start();
   };
 
-  // ── Drag ─────────────────────────────────────────────────────────────
+  // ── Drag (FAB + panel header, mouse + touch) ─────────────────────────
   (function () {
+    const fab   = document.getElementById('gst-fab');
     const hdr   = document.getElementById('gst-hdr');
     const panel = document.getElementById('gst-panel');
-    if (!hdr || !panel) return;
-    let dragging = false, ox = 0, oy = 0, anchored = false;
+    if (!fab || !hdr || !panel) return;
 
+    let mode     = null; // 'fab' | 'panel'
+    let ox = 0, oy = 0;
+    let fabMoved = false;
+
+    // ── Panel header drag ───────────────────────────────────────────
     hdr.addEventListener('mousedown', e => {
       if (e.target.closest('#gst-close')) return;
-      dragging = true;
+      mode = 'panel';
       const r = panel.getBoundingClientRect();
       ox = e.clientX - r.left; oy = e.clientY - r.top;
-      if (!anchored) {
-        panel.style.bottom = 'auto';
-        panel.style.top    = r.top + 'px';
-        panel.style.left   = r.left + 'px';
-        anchored = true;
-      }
+      panel.style.bottom = 'auto'; panel.style.right = 'auto';
+      panel.style.top  = r.top  + 'px';
+      panel.style.left = r.left + 'px';
+      e.preventDefault();
+    });
+
+    // ── FAB drag (mouse) ────────────────────────────────────────────
+    fab.addEventListener('mousedown', e => {
+      mode = 'fab'; fabMoved = false;
+      const r = fab.getBoundingClientRect();
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      fab.style.bottom = 'auto'; fab.style.right = 'auto';
+      fab.style.top  = r.top  + 'px';
+      fab.style.left = r.left + 'px';
       e.preventDefault();
     });
 
     document.addEventListener('mousemove', e => {
-      if (!dragging) return;
-      const maxX = window.innerWidth  - panel.offsetWidth;
-      const maxY = window.innerHeight - panel.offsetHeight;
-      panel.style.left = Math.max(0, Math.min(e.clientX - ox, maxX)) + 'px';
-      panel.style.top  = Math.max(0, Math.min(e.clientY - oy, maxY)) + 'px';
+      if (!mode) return;
+      if (mode === 'panel') {
+        const maxX = window.innerWidth  - panel.offsetWidth;
+        const maxY = window.innerHeight - panel.offsetHeight;
+        panel.style.left = Math.max(0, Math.min(e.clientX - ox, maxX)) + 'px';
+        panel.style.top  = Math.max(0, Math.min(e.clientY - oy, maxY)) + 'px';
+      } else {
+        fabMoved = true;
+        const maxX = window.innerWidth  - fab.offsetWidth;
+        const maxY = window.innerHeight - fab.offsetHeight;
+        fab.style.left = Math.max(0, Math.min(e.clientX - ox, maxX)) + 'px';
+        fab.style.top  = Math.max(0, Math.min(e.clientY - oy, maxY)) + 'px';
+      }
     });
 
-    document.addEventListener('mouseup', () => { dragging = false; });
+    document.addEventListener('mouseup', () => {
+      if (mode === 'fab' && !fabMoved) window._gstToggle();
+      mode = null;
+    });
+
+    // ── FAB drag (touch) ────────────────────────────────────────────
+    fab.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      mode = 'fab'; fabMoved = false;
+      const r = fab.getBoundingClientRect();
+      ox = t.clientX - r.left; oy = t.clientY - r.top;
+      fab.style.bottom = 'auto'; fab.style.right = 'auto';
+      fab.style.top  = r.top  + 'px';
+      fab.style.left = r.left + 'px';
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchmove', e => {
+      if (mode !== 'fab') return;
+      const t = e.touches[0];
+      fabMoved = true;
+      const maxX = window.innerWidth  - fab.offsetWidth;
+      const maxY = window.innerHeight - fab.offsetHeight;
+      fab.style.left = Math.max(0, Math.min(t.clientX - ox, maxX)) + 'px';
+      fab.style.top  = Math.max(0, Math.min(t.clientY - oy, maxY)) + 'px';
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchend', () => {
+      if (mode === 'fab' && !fabMoved) window._gstToggle();
+      mode = null;
+    });
   })();
 
 })();

@@ -233,5 +233,24 @@ service cloud.firestore {
                  .hasOnly(['status', 'updatedAt']));
       allow delete: if isAdmin();
     }
+
+    // ── Material Requests ─────────────────────────────────────────────────
+    match /material_requests/{reqId} {
+      // Contractor reads/creates their own requests
+      allow read: if isAdmin() || (isAuth() && resource.data.contractorUid == request.auth.uid);
+      allow create: if isAuth() && request.resource.data.contractorUid == request.auth.uid;
+      // Admin manages all updates (status, quote, Ferguson ref, etc.)
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ── Notifications ─────────────────────────────────────────────────────
+    match /notifications/{notifId} {
+      allow read: if isAuth() && resource.data.uid == request.auth.uid;
+      allow create: if isAdmin();
+      allow update: if isAuth() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isAdmin() || (isAuth() && resource.data.uid == request.auth.uid);
+    }
   }
 }

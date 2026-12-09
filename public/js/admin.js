@@ -351,7 +351,7 @@ async function onAdminReady(user) {
       if (name === 'demos')          loadDemos();
       if (name === 'businesses')     loadBusinesses();
       if (name === 'users')          { loadUsers(); _adminLoadGwGlobal(); }
-      if (name === 'localBusiness')   loadLocalBiz();
+      if (name === 'localBusiness')   { loadLocalBiz(); _adminLoadGwGlobal(); }
       if (name === 'material-search') _msLoadUsers();
       if (name === 'categories')     renderCategoriesSection();
       if (name === 'documents')      loadAdminDocuments();
@@ -1468,7 +1468,9 @@ window._adminToggleGrammarWidget = async function(uid, username, enable) {
   try {
     await updateDoc(doc(db, 'owners', uid), { grammarWidget: enable });
     showToast(`Grammar Widget ${enable ? 'enabled' : 'disabled'} for ${username}`, 'success');
-    await loadUsers();
+    const activeSection = document.querySelector('[data-section]:not(.hidden)')?.dataset?.section;
+    if (activeSection === 'localBusiness') await loadLocalBiz();
+    else await loadUsers();
   } catch (e) {
     console.error('toggleGrammarWidget error:', e);
     showToast('Could not update widget access', 'error');
@@ -1489,10 +1491,13 @@ window._adminGrammarWidgetAll = async function(enable) {
 };
 
 function _adminUpdateGwGlobalStatus(enabled) {
-  const statusEl = document.getElementById('gwGlobalStatus');
-  const enableBtn = document.getElementById('gwEnableAllBtn');
+  const statusEl   = document.getElementById('gwGlobalStatus');
+  const lbStatusEl = document.getElementById('gwLbGlobalStatus');
+  const enableBtn  = document.getElementById('gwEnableAllBtn');
   const disableBtn = document.getElementById('gwDisableAllBtn');
-  if (statusEl)   statusEl.textContent = enabled ? '🌐 Globally ON' : '⬛ Per-user control';
+  const label = enabled ? '🌐 Globally ON' : '⬛ Per-user control';
+  if (statusEl)   statusEl.textContent   = label;
+  if (lbStatusEl) lbStatusEl.textContent = label;
   if (enableBtn)  enableBtn.style.opacity  = enabled ? '.5' : '1';
   if (disableBtn) disableBtn.style.opacity = enabled ? '1' : '.5';
 }
@@ -1579,7 +1584,7 @@ async function loadLocalBiz() {
   const tbody   = document.getElementById('localBizTableBody');
   const countEl = document.getElementById('localBizCount');
   if (!tbody) return;
-  tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-state-icon">⏳</div><p>Loading…</p></div></td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="empty-state-icon">⏳</div><p>Loading…</p></div></td></tr>`;
   _loadWtPackConfig();
   try {
     const snap = await getDocs(query(collection(db, 'owners'), orderBy('createdAt', 'desc')));
@@ -1590,7 +1595,7 @@ async function loadLocalBiz() {
     renderLocalBizTable(_allLocalBiz);
   } catch (err) {
     console.error('loadLocalBiz error:', err);
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><p>Error loading. Publish Firestore rules first.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><p>Error loading. Publish Firestore rules first.</p></div></td></tr>`;
   }
 }
 
@@ -1598,13 +1603,15 @@ function renderLocalBizTable(list) {
   const tbody = document.getElementById('localBizTableBody');
   if (!tbody) return;
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-state-icon">🏪</div><p>No local business accounts yet.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="empty-state-icon">🏪</div><p>No local business accounts yet.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(u => {
     const cat    = CAT_MAP[u.categoryId] || {};
     const mrOn   = u.addOns?.marketRate === true;
     const wtPlan = u.addOns?.wtPlan || 'starter';
+    const gwOn   = u.grammarWidget === true;
+    const bizName = escAttr(u.companyName || u.email || 'Business');
     return `
     <tr>
       <td>${escHTML(u.companyName || '—')}</td>
@@ -1627,12 +1634,18 @@ function renderLocalBizTable(list) {
             <option value="starter" ${wtPlan === 'starter' ? 'selected' : ''}>⭐ Live Premium · $49.99</option>
             <option value="pro"     ${wtPlan === 'pro'     ? 'selected' : ''}>🚀 Live Stream · $279.99</option>
           </select>
-          <button style="font-size:0.7rem;padding:3px 8px;border:1.5px solid #c7d2fe;border-radius:6px;cursor:pointer;background:#eef2ff;color:#4f46e5;font-weight:700;white-space:nowrap;" onclick="window._adminAddWtMsgs('${escAttr(u.id)}','${escAttr(u.companyName || u.email || 'Business')}')">+Msgs</button>
+          <button style="font-size:0.7rem;padding:3px 8px;border:1.5px solid #c7d2fe;border-radius:6px;cursor:pointer;background:#eef2ff;color:#4f46e5;font-weight:700;white-space:nowrap;" onclick="window._adminAddWtMsgs('${escAttr(u.id)}','${bizName}')">+Msgs</button>
           <span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">🎥 ${wtPlan === 'pro' ? '200' : '100'} att.</span>
         </div>
       </td>
+      <td style="text-align:center;">
+        <button class="btn-action ${gwOn ? 'success' : ''}" style="min-width:60px"
+          onclick="window._adminToggleGrammarWidget('${escAttr(u.id)}', '${bizName}', ${!gwOn})">
+          ${gwOn ? 'ON' : 'OFF'}
+        </button>
+      </td>
       <td style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="btn-action" onclick="window._adminChangeEmail('${escAttr(u.id)}','${escAttr(u.email||'')}','${escAttr(u.companyName||u.email||'Business')}')">✉ Email</button>
+        <button class="btn-action" onclick="window._adminChangeEmail('${escAttr(u.id)}','${escAttr(u.email||'')}','${bizName}')">✉ Email</button>
         <button class="btn-action danger" onclick="window._adminCancelUser('${escAttr(u.id)}','${escAttr(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.email||'this user')}')">Cancel</button>
       </td>
     </tr>`;
