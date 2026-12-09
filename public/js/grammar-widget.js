@@ -281,7 +281,7 @@
       <div id="gst-pane-g" class="gst-pane gst-on">
         <div class="gst-row">
           <select id="gst-g-lang" class="gst-sel">${gOpts()}</select>
-          <button class="gst-btn gst-ghost" onclick="window._gstGrab('gst-g-text')" title="Grab highlighted text from page">📋 Grab</button>
+          <button class="gst-btn gst-ghost" onmousedown="event.preventDefault()" onclick="window._gstGrab('gst-g-text')" title="Grab highlighted text from page">📋 Grab</button>
           <button class="gst-mic" id="gst-g-mic" onclick="window._gstVoice('g')" title="Voice input — speak in selected language">🎙 Speak</button>
         </div>
         <div id="gst-g-micstatus" class="gst-mic-status" style="display:none;">🔴 Listening… click Stop when done</div>
@@ -302,7 +302,7 @@
           <select id="gst-t-to" class="gst-sel">${tOpts('es')}</select>
         </div>
         <div class="gst-row">
-          <button class="gst-btn gst-ghost" onclick="window._gstGrab('gst-t-text')" title="Grab highlighted text">📋 Grab</button>
+          <button class="gst-btn gst-ghost" onmousedown="event.preventDefault()" onclick="window._gstGrab('gst-t-text')" title="Grab highlighted text">📋 Grab</button>
           <button class="gst-mic" id="gst-t-mic" onclick="window._gstVoice('t')" title="Voice input — speaks in From language">🎙 Speak</button>
         </div>
         <div id="gst-t-micstatus" class="gst-mic-status" style="display:none;">🔴 Listening… click Stop when done</div>
@@ -325,6 +325,13 @@
   const wrap = document.createElement('div');
   wrap.innerHTML = HTML.trim();
   document.body.appendChild(wrap);
+
+  // ── Track last text selection (survives button clicks that clear it) ─
+  let _gstLastSel = '';
+  document.addEventListener('selectionchange', () => {
+    const s = window.getSelection()?.toString()?.trim();
+    if (s) _gstLastSel = s;
+  });
 
   // ── Helpers ──────────────────────────────────────────────────────────
   function _esc(s) {
@@ -365,10 +372,11 @@
   };
 
   window._gstGrab = (id) => {
-    const sel = window.getSelection()?.toString()?.trim();
+    const sel = window.getSelection()?.toString()?.trim() || _gstLastSel;
     if (!sel) { alert('Select some text on the page first, then click Grab.'); return; }
     const el = document.getElementById(id);
     el.value = sel;
+    _gstLastSel = '';
     window._gstWc(el, id === 'gst-g-text' ? 'gst-g-wc' : 'gst-t-wc');
   };
 
