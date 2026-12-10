@@ -764,7 +764,24 @@
           })
         }).catch(() => {});
 
-        window.location.href = acctType === 'personal' ? '/user-dashboard.html' : '/dashboard.html';
+        // For business accounts: redirect to Stripe checkout to complete payment
+        if (acctType === 'business') {
+          try {
+            const checkoutRes = await fetch('/.netlify/functions/stripe-checkout', {
+              method:  'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body:    JSON.stringify({ uid, plan, ownerEmail: email, ownerName: `${firstName} ${lastName}` }),
+            });
+            const checkoutData = await checkoutRes.json();
+            if (checkoutData.url) { window.location.href = checkoutData.url; return; }
+          } catch (e) {
+            console.error('Checkout redirect failed:', e);
+          }
+          // Fallback if Stripe is not configured
+          window.location.href = '/dashboard';
+        } else {
+          window.location.href = '/user-dashboard';
+        }
       } catch (err) {
         hideSpinner();
         setButtonLoading('signup-btn', false);

@@ -114,6 +114,12 @@ async function initDashboard() {
       return;
     }
 
+    // Show payment confirmation toast if redirected from Stripe
+    if (new URLSearchParams(window.location.search).get('payment') === 'success') {
+      history.replaceState({}, '', '/dashboard');
+      showToast('🎉 Payment confirmed! Your plan is now active.', 'success');
+    }
+
     // Grammar & Translate widget — inject only if admin enabled it for this user or globally
     _maybeLoadGrammarWidget(ownerDoc);
 
