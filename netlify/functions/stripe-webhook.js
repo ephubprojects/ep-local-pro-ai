@@ -1,10 +1,16 @@
 /**
  * EP Local Pro — Stripe Subscription Webhook
- * Event: checkout.session.completed (subscription mode)
  *
- * On success:
- *   1. Patches owners/{uid}.planStatus = 'active' + stores Stripe IDs
- *   2. Calls EP HUB record-commission with directSponsorUsername
+ * Events handled:
+ *   checkout.session.completed   — first payment: activate plan, write customer map, fire L1-L3 commission
+ *   invoice.payment_succeeded    — monthly renewal: fire L1-L3 commission (subscription_cycle only)
+ *   customer.subscription.deleted — cancellation: deactivate plan
+ *
+ * Commission rules (mirrors EP HUB):
+ *   Customer sponsor  → L1 only  (20%)
+ *   Affiliate sponsor → L1 (20%) + L2 (10%) + L3 (10%)
+ *   Chain stops at first customer-type earner
+ *   All logic handled by EP HUB record-commission directSponsorUsername mode
  *
  * Env vars:
  *   STRIPE_LP_WEBHOOK_SECRET  — from Stripe dashboard for this endpoint
@@ -68,20 +74,44 @@ function fsPatch(path, fields) {
   });
 }
 
+// Write a new document (auto-ID via POST)
+function fsCreate(collectionPath, fields) {
+  const body = JSON.stringify({ fields });
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      hostname: 'firestore.googleapis.com',
+      path: `/v1/projects/${LP_PROJECT}/databases/(default)/documents/${collectionPath}?key=${LP_API_KEY}`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+    }, res => {
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => resolve({ status: res.statusCode }));
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
 function str(f) { return (f || {}).stringValue || ''; }
 
 // ── EP HUB commission bridge ───────────────────────────────────────────────────
-function fireCommission({ sponsorUsername, plan, ownerName, sessionId }) {
+// Commission rules (same as EP HUB):
+//   Customer sponsor  → record-commission walks L1 only, chain stops
+//   Affiliate sponsor → record-commission walks L1+L2+L3, stops at customer earner
+// All logic is inside EP HUB _walkChainFromSponsor — no extra logic needed here.
+function fireCommission({ sponsorUsername, plan, ownerName, eventId }) {
   const price  = PLAN_PRICES[plan] || 49;
   const source = plan === 'pro' ? 'ep_local_pro_pro' : 'ep_local_pro_standard';
   const payload = JSON.stringify({
-    secret:               process.env.EP_BRIDGE_SECRET,
+    secret:                process.env.EP_BRIDGE_SECRET,
     source,
     directSponsorUsername: sponsorUsername,
     price,
-    eventId:   'eplocal_' + sessionId,
+    eventId:    'eplocal_' + eventId,
     eventTitle: `EP Local Pro ${plan === 'pro' ? 'Pro' : 'Standard'} — ${ownerName}`,
-    fromName:  ownerName,
+    fromName:   ownerName,
   });
 
   return new Promise(resolve => {
@@ -122,6 +152,7 @@ exports.handler = async (event) => {
   try { evt = JSON.parse(event.body); }
   catch { return { statusCode: 400, body: 'Invalid JSON' }; }
 
+  // ── checkout.session.completed — first payment ──────────────────────────────
   if (evt.type === 'checkout.session.completed') {
     const session = evt.data.object;
     if (session.mode !== 'subscription') return { statusCode: 200, body: 'ok' };
@@ -134,43 +165,117 @@ exports.handler = async (event) => {
       return { statusCode: 200, body: 'ok (no uid)' };
     }
 
-    // 1. Activate plan in EP Local Pro Firestore
+    // 1. Activate plan + store Stripe IDs
     try {
       await fsPatch('owners/' + uid, {
         planStatus:           { stringValue: 'active' },
         stripeCustomerId:     { stringValue: session.customer     || '' },
         stripeSubscriptionId: { stringValue: session.subscription || '' },
         stripeSessionId:      { stringValue: session.id           || '' },
+        plan:                 { stringValue: plan },
       });
       console.log('stripe-webhook: activated plan for uid', uid);
     } catch (e) {
       console.error('stripe-webhook: fsPatch error:', e.message);
     }
 
-    // 2. Get owner doc to find sponsorUsername
+    // 2. Write stripeCustomers/{customerId} → uid + sponsor map (used by renewal handler)
+    if (session.customer) {
+      try {
+        await fsPatch('stripeCustomers/' + session.customer, {
+          uid:             { stringValue: uid },
+          plan:            { stringValue: plan },
+          stripeCustomerId: { stringValue: session.customer },
+        });
+      } catch (e) {
+        console.error('stripe-webhook: stripeCustomers map error:', e.message);
+      }
+    }
+
+    // 3. Get owner doc → fire commission to EP HUB
     try {
       const ownerRes = await fsGet('owners/' + uid);
       if (ownerRes.status === 200 && ownerRes.data && ownerRes.data.fields) {
-        const f              = ownerRes.data.fields;
+        const f               = ownerRes.data.fields;
         const sponsorUsername = str(f.sponsorUsername);
-        const ownerName      = str(f.name) || str(f.companyName) || str(f.email) || uid;
+        const ownerName       = str(f.name) || str(f.companyName) || str(f.email) || uid;
 
         if (sponsorUsername && process.env.EP_BRIDGE_SECRET) {
-          const result = await fireCommission({ sponsorUsername, plan, ownerName, sessionId: session.id });
-          console.log('stripe-webhook: commission result:', JSON.stringify(result));
+          const result = await fireCommission({ sponsorUsername, plan, ownerName, eventId: session.id });
+          console.log('stripe-webhook: first-payment commission result:', JSON.stringify(result));
         } else {
           console.log('stripe-webhook: no sponsor or bridge secret — skipping commission');
         }
       }
     } catch (e) {
       console.error('stripe-webhook: commission error:', e.message);
-      // Non-fatal — payment still processed
     }
   }
 
+  // ── invoice.payment_succeeded — monthly renewal commission ──────────────────
+  if (evt.type === 'invoice.payment_succeeded') {
+    const invoice = evt.data.object;
+
+    // Only fire on recurring renewals — not the initial charge (handled above)
+    if (invoice.billing_reason !== 'subscription_cycle') {
+      return { statusCode: 200, body: 'ok (not a renewal)' };
+    }
+
+    const customerId = invoice.customer;
+    if (!customerId) return { statusCode: 200, body: 'ok (no customer)' };
+
+    try {
+      // Look up uid + plan from stripeCustomers map
+      const mapRes = await fsGet('stripeCustomers/' + customerId);
+      if (!mapRes.data || !mapRes.data.fields) {
+        console.warn('stripe-webhook: renewal — no stripeCustomers doc for', customerId);
+        return { statusCode: 200, body: 'ok (no map)' };
+      }
+
+      const mf  = mapRes.data.fields;
+      const uid  = str(mf.uid);
+      const plan = str(mf.plan) || 'standard';
+      if (!uid) return { statusCode: 200, body: 'ok (no uid in map)' };
+
+      // Get owner doc for sponsor + name
+      const ownerRes = await fsGet('owners/' + uid);
+      if (!ownerRes.data || !ownerRes.data.fields) return { statusCode: 200, body: 'ok (no owner)' };
+
+      const f               = ownerRes.data.fields;
+      const sponsorUsername = str(f.sponsorUsername);
+      const ownerName       = str(f.name) || str(f.companyName) || str(f.email) || uid;
+
+      if (sponsorUsername && process.env.EP_BRIDGE_SECRET) {
+        // Use invoice.id as eventId so each renewal gets a unique commission record
+        const result = await fireCommission({ sponsorUsername, plan, ownerName, eventId: invoice.id });
+        console.log('stripe-webhook: renewal commission result:', JSON.stringify(result));
+      } else {
+        console.log('stripe-webhook: renewal — no sponsor or bridge secret');
+      }
+    } catch (e) {
+      console.error('stripe-webhook: renewal error:', e.message);
+    }
+  }
+
+  // ── customer.subscription.deleted — deactivate plan ────────────────────────
   if (evt.type === 'customer.subscription.deleted') {
-    console.log('stripe-webhook: subscription cancelled for customer', evt.data.object.customer);
-    // TODO: deactivate plan in Firestore (need to look up uid by stripeCustomerId)
+    const customerId = evt.data.object.customer;
+    console.log('stripe-webhook: subscription cancelled for customer', customerId);
+
+    try {
+      const mapRes = await fsGet('stripeCustomers/' + customerId);
+      if (mapRes.data && mapRes.data.fields) {
+        const uid = str(mapRes.data.fields.uid);
+        if (uid) {
+          await fsPatch('owners/' + uid, {
+            planStatus: { stringValue: 'cancelled' },
+          });
+          console.log('stripe-webhook: plan deactivated for uid', uid);
+        }
+      }
+    } catch (e) {
+      console.error('stripe-webhook: cancellation error:', e.message);
+    }
   }
 
   return { statusCode: 200, body: 'ok' };

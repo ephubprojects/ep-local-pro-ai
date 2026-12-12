@@ -285,14 +285,25 @@
 
     .sponsor-hint {
       font-size: 0.75rem;
-      color: #10b981;
       margin-top: 0.25rem;
       display: none;
+      align-items: center;
+      gap: 6px;
     }
-
-    .sponsor-hint.visible {
-      display: block;
+    .sponsor-hint.visible  { display: flex; }
+    .sponsor-hint.valid    { color: #10b981; }
+    .sponsor-hint.invalid  { color: #ef4444; }
+    .sponsor-hint.checking { color: #94a3b8; }
+    .sponsor-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
     }
+    .sponsor-badge.affiliate { background: #eef2ff; color: #4f46e5; }
+    .sponsor-badge.customer  { background: #f0fdf4; color: #15803d; }
 
     .form-group input[readonly] {
       background: #f1f5f9;
@@ -483,7 +494,10 @@
         <div class="form-group">
           <label for="signup-sponsor">Sponsor Username <span id="sponsor-optional-label" style="font-weight:400;color:#94a3b8">(optional)</span></label>
           <input type="text" id="signup-sponsor" placeholder="EP HUB member who referred you">
-          <p class="sponsor-hint" id="sponsor-hint">✓ Referred by <strong id="sponsor-name-display"></strong></p>
+          <p class="sponsor-hint" id="sponsor-hint">
+            <span id="sponsor-hint-text"></span>
+            <span class="sponsor-badge" id="sponsor-badge" style="display:none"></span>
+          </p>
           <p class="sponsor-locked-note" id="sponsor-locked-note">🔒 This was set by your referral link and cannot be changed.</p>
         </div>
         <div class="form-group">
@@ -562,19 +576,71 @@
       } catch (_) {}
     })();
 
-    // ── Pre-fill sponsor from URL param ?ref=USERNAME ─────────────────────────
-    const HOUSE_SPONSOR = 'ephub'; // EP HUB owner — earns L1 on all direct/organic signups
-    const urlParams = new URLSearchParams(window.location.search);
-    const refParam = urlParams.get('ref');
-    const demoParam = urlParams.get('demo');
+    // ── Sponsor validation helpers ────────────────────────────────────────────
+    const HOUSE_SPONSOR = 'ephub';
+    const urlParams  = new URLSearchParams(window.location.search);
+    const refParam   = urlParams.get('ref');
+    const demoParam  = urlParams.get('demo');
+
+    let _sponsorValid = false;
+    let _validateTimer = null;
+
+    function showSponsorHint(state, text, badge) {
+      const hint  = document.getElementById('sponsor-hint');
+      const htext = document.getElementById('sponsor-hint-text');
+      const hbadge = document.getElementById('sponsor-badge');
+      hint.className = 'sponsor-hint visible ' + state;
+      htext.textContent = text;
+      if (badge) {
+        hbadge.textContent = badge.label;
+        hbadge.className = 'sponsor-badge ' + badge.type;
+        hbadge.style.display = '';
+      } else {
+        hbadge.style.display = 'none';
+      }
+    }
+
+    async function validateSponsor(username) {
+      if (!username) {
+        _sponsorValid = false;
+        const hint = document.getElementById('sponsor-hint');
+        hint.classList.remove('visible');
+        return;
+      }
+      showSponsorHint('checking', '⏳ Checking…', null);
+      try {
+        const res  = await fetch('/.netlify/functions/validate-sponsor', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username }),
+        });
+        const data = await res.json();
+        if (data.valid) {
+          _sponsorValid = true;
+          const isAffiliate = data.participationType === 'affiliate';
+          showSponsorHint('valid',
+            `✓ Referred by ${data.name}`,
+            isAffiliate
+              ? { label: 'Affiliate', type: 'affiliate' }
+              : { label: 'Customer',  type: 'customer'  }
+          );
+        } else {
+          _sponsorValid = false;
+          showSponsorHint('invalid', '✗ Sponsor not found — check the username', null);
+        }
+      } catch (e) {
+        _sponsorValid = false;
+        showSponsorHint('invalid', '✗ Could not verify sponsor', null);
+      }
+    }
+
+    // Pre-fill + lock sponsor from ?ref= URL param
     if (refParam) {
       const sponsorInput = document.getElementById('signup-sponsor');
-      sponsorInput.value = refParam;
+      sponsorInput.value    = refParam;
       sponsorInput.readOnly = true;
-      document.getElementById('sponsor-name-display').textContent = refParam;
-      document.getElementById('sponsor-hint').classList.add('visible');
       document.getElementById('sponsor-optional-label').style.display = 'none';
       document.getElementById('sponsor-locked-note').classList.add('visible');
+      validateSponsor(refParam.toLowerCase().trim());
     }
     // Switch to Create Account tab if arriving from invite link (handled below after switchTab is defined)
 
@@ -686,9 +752,14 @@
       const password   = document.getElementById('signup-password').value;
       const confirm    = document.getElementById('signup-confirm').value;
       // Use ref/entered sponsor or fall back to house sponsor for direct signups
-      const sponsorRaw = document.getElementById('signup-sponsor').value.trim();
+      const sponsorRaw  = document.getElementById('signup-sponsor').value.trim();
       const isRefLocked = !!document.getElementById('signup-sponsor').readOnly;
-      const sponsor    = sponsorRaw || HOUSE_SPONSOR;
+      // If sponsor was typed manually but failed validation, block submission
+      if (sponsorRaw && !isRefLocked && !_sponsorValid) {
+        showMessage('signup-message', 'The sponsor username was not found. Clear it or enter a valid EP HUB username.', 'error');
+        return;
+      }
+      const sponsor = sponsorRaw || HOUSE_SPONSOR;
       const plan       = document.querySelector('input[name="plan"]:checked')?.value || 'starter';
 
       if (!firstName || !lastName || !username || !email || !phone || !password || !confirm) {
@@ -833,6 +904,14 @@
       };
       return map[code] || 'Something went wrong. Please try again.';
     }
+
+    // ── Live sponsor validation (debounced 600ms) ─────────────────────────────
+    document.getElementById('signup-sponsor').addEventListener('input', function() {
+      if (this.readOnly) return;
+      clearTimeout(_validateTimer);
+      const val = this.value.trim().toLowerCase();
+      _validateTimer = setTimeout(() => validateSponsor(val), 600);
+    });
 
     // ── Enter key support ─────────────────────────────────────────────────────
     document.getElementById('signin-password').addEventListener('keydown', e => {
