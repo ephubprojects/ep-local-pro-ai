@@ -61,7 +61,7 @@ exports.handler = async (event) => {
   if (!planInfo) return fail('Invalid plan: ' + plan);
   if (!process.env.STRIPE_SECRET_KEY) return fail('Payment not configured', 500);
 
-  const origin = (event.headers.origin || 'https://eplocalproai.com').replace(/\/$/, '');
+  const origin = (event.headers.origin || 'https://eplocalpro.com').replace(/\/$/, '');
 
   try {
     const session = await stripePost('/v1/checkout/sessions', {

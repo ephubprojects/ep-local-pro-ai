@@ -1,7 +1,7 @@
 # EP Local Pro AI — Claude Code Guide
 
 ## What this project is
-EP Local Pro AI (eplocalproai.com) is a standalone AI-powered business platform for local businesses.
+EP Local Pro AI (eplocalpro.com) is a standalone AI-powered business platform for local businesses.
 It is COMPLETELY SEPARATE from EP HUB (ephub.ai) — different codebase, different Firebase project, different Netlify site.
 
 ## Business model
@@ -84,7 +84,7 @@ package.json
 - Admin email: ezperfilsystem@gmail.com
 
 ## Netlify
-- Site: eplocalproai.com
+- Site: eplocalpro.com
 - Build: no build step needed (publish = "public")
 
 ## EP HUB connection (the ONLY connection)
@@ -94,7 +94,7 @@ When a business converts from demo to paid account, write to Firestore:
 EP HUB commission system reads this to pay the referring member.
 
 ## Branch strategy
-- main → production (eplocalproai.com)
+- main → production (eplocalpro.com)
 - dev → staging
 Never commit directly to main. All work on dev.
 
