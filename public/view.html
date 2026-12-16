@@ -6,7 +6,7 @@
   <title>Document</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #f1f5f9; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    body { background: #f1f5f9; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding-top: 54px; }
 
     #loading {
       display: flex; flex-direction: column; align-items: center;
@@ -46,7 +46,7 @@
 
     /* ── Print / PDF toolbar ────────────────────────────────── */
     #doc-toolbar {
-      display: none;
+      display: flex;
       position: fixed;
       top: 0;
       left: 0;
@@ -210,7 +210,7 @@
 <body>
 
   <div id="doc-toolbar">
-    <span id="doc-toolbar-title"></span>
+    <span id="doc-toolbar-title">Loading document…</span>
     <button id="btn-print-pdf">🖨️ Save as PDF / Print</button>
   </div>
 
@@ -376,6 +376,8 @@
       frameWrap.style.display = 'none';
       errorDiv.style.display  = 'flex';
       errorMsg.textContent    = msg;
+      const tb = document.getElementById('doc-toolbar');
+      if (tb) tb.style.display = 'none';
     }
 
     function resizeFrame() {
@@ -606,14 +608,8 @@
           if (_firstLoad) {
             loading.style.display   = 'none';
             frameWrap.style.display = 'block';
-            // Show print toolbar with document title
-            const toolbar = document.getElementById('doc-toolbar');
             const toolbarTitle = document.getElementById('doc-toolbar-title');
-            if (toolbar && toolbarTitle) {
-              toolbarTitle.textContent = document.title;
-              toolbar.style.display = 'flex';
-              document.body.style.paddingTop = toolbar.offsetHeight + 'px';
-            }
+            if (toolbarTitle) toolbarTitle.textContent = document.title;
             _firstLoad = false;
           }
         },
