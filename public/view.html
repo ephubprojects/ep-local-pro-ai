@@ -47,9 +47,11 @@
     /* ── Print / PDF toolbar ────────────────────────────────── */
     #doc-toolbar {
       display: none;
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 100;
+      left: 0;
+      right: 0;
+      z-index: 200;
       background: #fff;
       border-bottom: 1px solid #e2e8f0;
       padding: 10px 16px;
@@ -610,6 +612,7 @@
             if (toolbar && toolbarTitle) {
               toolbarTitle.textContent = document.title;
               toolbar.style.display = 'flex';
+              document.body.style.paddingTop = toolbar.offsetHeight + 'px';
             }
             _firstLoad = false;
           }
