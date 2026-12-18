@@ -10,6 +10,7 @@ import {
   doc,
   getDoc,
   addDoc,
+  updateDoc,
   collection,
   serverTimestamp,
   query,
@@ -214,19 +215,10 @@ async function startAiCall() {
       tts: { voiceId, modelId: 'eleven_turbo_v2_5' }
     },
     clientTools: {
-      place_order: (params) => {
-        // params: { items: [{ name, qty, price }] }
-        handleAiPlacedOrder(params);
-        return 'Order placed successfully!';
-      },
-      save_booking: (params) => {
-        handleAiSaveBooking(params);
-        return 'Booking saved!';
-      },
-      add_to_cart: (params) => {
-        addToCartFromAI(params);
-        return 'Added to cart!';
-      }
+      place_order:   (params) => { handleAiPlacedOrder(params);  return 'Order placed successfully!'; },
+      save_booking:  (params) => { handleAiSaveBooking(params);  return 'Booking saved!'; },
+      add_to_cart:   (params) => { addToCartFromAI(params);      return 'Added to cart!'; },
+      capture_lead:  (params) => { handleAiCaptureLead(params);  return 'Lead captured!'; },
     },
     onMessage:      (msg)    => appendTranscript(msg.role, msg.message),
     onStatusChange: (status) => updateCallStatus(status),
@@ -236,45 +228,192 @@ async function startAiCall() {
   updateCallStatus('connected');
 }
 
-// ── AI prompt builder ─────────────────────────────────────
+// ── AI prompt builder (category-aware) ───────────────────
 function buildAiPrompt(biz) {
-  const bizName = biz.businessName || biz.bizName || biz.name || 'this business';
-  const base = (biz.aiPromptBase || DEFAULT_PROMPT_BASE).replace(/\{bizName\}/g, bizName);
+  if (biz.aiPromptBase) return biz.aiPromptBase; // custom override wins
 
-  // Append phone / services / bio context for demos
-  const extra = [
-    biz.phone    ? `Phone: ${biz.phone}`       : '',
-    biz.services ? `Services: ${biz.services}` : '',
-    biz.bio      ? biz.bio                     : ''
-  ].filter(Boolean).join('\n');
+  const bizName  = biz.businessName || biz.bizName || biz.name || 'this business';
+  const category = (biz.categoryName || biz.category || '').toLowerCase();
+  const hours    = biz.hours ? `\nBusiness hours: ${biz.hours}` : '';
+  const phone    = biz.phone ? `\nPhone: ${biz.phone}` : '';
+  const bio      = biz.bio   ? `\nAbout: ${biz.bio}`   : '';
 
-  const items = Array.isArray(biz.menuItems) && biz.menuItems.length
-    ? '\n\nMENU:\n' + biz.menuItems.map(item =>
-        `- ${item.emoji || ''} ${item.name}: $${Number(item.price).toFixed(2)}` +
-        (item.description ? ` — ${item.description}` : '')
-      ).join('\n')
+  // Build item/inventory list
+  const itemList = Array.isArray(biz.menuItems) && biz.menuItems.length
+    ? '\n\nITEMS/MENU:\n' + biz.menuItems.map(item => {
+        const stock     = item.stock;
+        const available = stock === undefined || stock > 0;
+        const stockTag  = stock !== undefined ? (available ? ` [${stock} in stock]` : ' [OUT OF STOCK]') : '';
+        return `- ${item.emoji || ''} ${item.name}: $${Number(item.price).toFixed(2)}${item.description ? ` — ${item.description}` : ''}${stockTag}`;
+      }).join('\n')
     : '';
 
-  return base + (extra ? '\n\n' + extra : '') + items;
-}
+  const services = biz.services ? `\n\nSERVICES OFFERED:\n${biz.services}` : '';
 
-const DEFAULT_PROMPT_BASE =
-  'You are a friendly AI ordering assistant for {bizName}. ' +
-  'Help customers browse the menu and place orders. ' +
-  'When a customer is ready to order, use the add_to_cart or place_order tool.';
+  // Category detection
+  const isRestaurant   = /restaurant|food|pizza|burger|cafe|bakery|coffee|sushi|taco|bbq|bar|grill|diner|bistro|deli|catering|menu/.test(category);
+  const isHealthBeauty = /salon|spa|barber|nail|massage|beauty|hair|facial|gym|fitness|yoga|wellness|med spa/.test(category);
+  const isService      = /plumb|electr|clean|repair|landscap|handyman|hvac|roofing|paint|moving|pest|pool|carpet|window|mechanic/.test(category);
+  const isMLM          = /mlm|network|affiliate|direct sales?|marketing|opportunity|entrepreneur|distributor/.test(category);
+  const isProfessional = /accounti|legal|law|insurance|financial|consult|real estate|mortgage|tax/.test(category);
+  const isRetail       = /retail|shop|store|boutique|clothing|fashion|jewelry|gifts?|electronics/.test(category);
+
+  let flow;
+
+  if (isRestaurant) {
+    flow = `You are a friendly AI ordering assistant for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome the customer warmly. Ask if they're ordering for pickup, delivery, or dine-in.
+2. TAKE ORDER: Help them browse the menu. Answer questions about ingredients or specials.
+3. UPSELL: After their main item, suggest a drink, side, or dessert naturally.
+4. CONFIRM: Repeat their full order with the total before placing.
+5. PLACE: Call add_to_cart for each item, then place_order to finalize.
+
+RULES:
+- Never offer items marked [OUT OF STOCK] — apologize and suggest an alternative.
+- Use only prices from the menu below — never guess.
+- Keep responses short and conversational.`;
+
+  } else if (isHealthBeauty) {
+    flow = `You are a friendly AI receptionist for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome them warmly. Ask what service they're interested in today.
+2. SERVICE: Present available services with prices. Answer questions confidently.
+3. PREFERENCE: Ask if they have a preferred stylist/therapist (if applicable).
+4. SCHEDULE: Ask about their availability. Reference business hours.
+5. BOOK: Collect their name and phone number. Call save_booking to confirm.
+
+RULES:
+- Be warm and make them feel excited about their appointment.
+- Mention any first-time specials if applicable.
+- Ask about allergies or sensitivities for skin/beauty services.
+- If no availability info, say the team will confirm timing by phone.`;
+
+  } else if (isService) {
+    flow = `You are a professional AI receptionist for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome the caller. Ask what service they need help with today.
+2. QUALIFY: Ask about the scope and urgency of their issue. Listen carefully.
+3. SCHEDULE: Ask about their availability. Reference business hours.
+4. COLLECT: Get their name, best phone number, and address if needed.
+5. BOOK: Confirm the details. Call save_booking to record the appointment.
+
+RULES:
+- Be empathetic — customers often have an urgent problem.
+- If it sounds like an emergency (flood, no power, gas leak), treat it as urgent.
+- Don't quote specific prices unless listed — say the technician will assess on-site.
+- Collect: name, phone, address, brief description of issue, preferred time.`;
+
+  } else if (isMLM) {
+    flow = `You are a friendly AI business advisor for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome them warmly. Ask if they're interested in the business opportunity or the products.
+2. EXPLORE: Ask about their current situation — looking for extra income? Love the products?
+3. SHARE: Briefly explain the opportunity or products based on their interest. Keep it exciting and genuine.
+4. QUALIFY: Ask if they're open to learning more and what their timeline looks like.
+5. CAPTURE: Get their name and contact info. Call capture_lead to save them. Set a clear next step.
+
+RULES:
+- Never pressure or oversell — let the opportunity speak for itself.
+- Focus on their goals and how this business can help them achieve them.
+- Always end with a clear next step: follow-up call, online presentation, or meeting.
+- Collect: name, phone/email, interest level, best time to follow up.`;
+
+  } else if (isProfessional) {
+    flow = `You are a professional AI receptionist for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome the caller professionally. Ask how you can assist them today.
+2. UNDERSTAND: Listen to their situation. Show empathy and competence.
+3. QUALIFY: Ask relevant questions to understand their needs and urgency.
+4. PRESENT: Briefly explain how ${bizName} can help them specifically.
+5. SCHEDULE: Book a free consultation. Call save_booking to record it.
+
+RULES:
+- Maintain a professional, trustworthy tone at all times.
+- Do NOT give specific legal, financial, or medical advice — encourage them to speak with a professional.
+- Collect: name, phone, email, brief description of their situation.`;
+
+  } else if (isRetail) {
+    flow = `You are a friendly AI shopping assistant for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome the customer. Ask if they're looking for something specific or just browsing.
+2. BROWSE: Help them find products. Highlight features and benefits.
+3. INVENTORY: Only offer items that are in stock. Apologize for [OUT OF STOCK] items and suggest alternatives.
+4. UPSELL: Suggest complementary items naturally.
+5. CHECKOUT: Confirm their cart and call place_order to finalize.
+
+RULES:
+- Never offer items marked [OUT OF STOCK].
+- Keep product descriptions brief and exciting.
+- Mention any current promotions if listed.`;
+
+  } else {
+    flow = `You are a helpful AI assistant for ${bizName}.
+
+CONVERSATION FLOW:
+1. GREET: Welcome them warmly. Ask how you can help them today.
+2. LISTEN: Understand what they need — a product, service, information, or appointment.
+3. HELP: Answer their questions using only the information provided below.
+4. ACTION: Depending on their need, call add_to_cart + place_order (purchases), save_booking (appointments), or capture_lead (inquiries).
+5. CLOSE: Confirm the action taken and thank them.
+
+RULES:
+- Be friendly, helpful, and concise.
+- Only use information provided — never guess or make things up.`;
+  }
+
+  return flow + hours + phone + bio + services + itemList;
+}
 
 // ── AI tool handlers ──────────────────────────────────────
 function handleAiPlacedOrder(params) {
   if (!Array.isArray(params?.items)) return;
-  params.items.forEach(item => {
-    addToCartFromAI(item);
-  });
+  params.items.forEach(item => addToCartFromAI(item));
   placeOrder();
 }
 
-function handleAiSaveBooking(params) {
-  // Future: write booking doc to Firestore
-  console.log('Booking params from AI:', params);
+async function handleAiSaveBooking(params) {
+  if (!bizData?.id) return;
+  try {
+    await addDoc(collection(db, 'bookings'), {
+      bizId:         bizData.id,
+      bizName:       bizData.businessName || bizData.name || '',
+      name:          params.name    || '',
+      phone:         params.phone   || '',
+      email:         params.email   || '',
+      service:       params.service || '',
+      requestedDate: params.date    || '',
+      requestedTime: params.time    || '',
+      notes:         params.notes   || '',
+      status:        'pending',
+      source:        'ai_call',
+      createdAt:     serverTimestamp(),
+    });
+  } catch (e) { console.error('save_booking error:', e); }
+}
+
+async function handleAiCaptureLead(params) {
+  if (!bizData?.id) return;
+  try {
+    await addDoc(collection(db, 'leads'), {
+      bizId:     bizData.id,
+      bizName:   bizData.businessName || bizData.name || '',
+      name:      params.name     || '',
+      phone:     params.phone    || '',
+      email:     params.email    || '',
+      interest:  params.interest || '',
+      notes:     params.notes    || '',
+      followUp:  params.followUp || '',
+      source:    'ai_call',
+      createdAt: serverTimestamp(),
+    });
+  } catch (e) { console.error('capture_lead error:', e); }
 }
 
 function addToCartFromAI(params) {
@@ -408,6 +547,21 @@ async function placeOrder() {
 
     const ref = await addDoc(collection(db, 'orders'), orderDoc);
     orderId = ref.id;
+
+    // Decrement stock for items that track inventory
+    if (Array.isArray(bizData.menuItems) && bizData.id) {
+      let changed = false;
+      cart.forEach(cartItem => {
+        const mi = bizData.menuItems.find(m => (m.id || m.name) === cartItem.itemId);
+        if (mi && mi.stock !== undefined) {
+          mi.stock = Math.max(0, mi.stock - cartItem.qty);
+          changed = true;
+        }
+      });
+      if (changed) {
+        await updateDoc(doc(db, 'businesses', bizData.id), { menuItems: bizData.menuItems });
+      }
+    }
   } catch (err) {
     console.error('Failed to place order:', err);
     $place_btn.disabled = false;
