@@ -226,7 +226,7 @@ async function startAiCall() {
       capture_lead:  (params) => { handleAiCaptureLead(params);  return 'Lead captured!'; },
     },
     onMessage:      (msg)    => appendTranscript(msg.role, msg.message),
-    onStatusChange: (status) => updateCallStatus(status),
+    onStatusChange: (s) => updateCallStatus(typeof s === 'object' && s !== null ? (s.status || s.reason || '') : s),
     onError:        (err)    => {
       const msg = err?.message || String(err) || 'Unknown error';
       console.error('ElevenLabs error:', msg);
