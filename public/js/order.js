@@ -289,13 +289,15 @@ AVAILABLE TOOLS — YOU MUST CALL THESE at the right moment:
 
 CRITICAL RULE: When you reach the action step, you MUST call the tool immediately. Do not describe what you will do — DO IT.`;
 
-  // Category detection
-  const isRestaurant   = /restaurant|food|pizza|burger|cafe|bakery|coffee|sushi|taco|bbq|bar|grill|diner|bistro|deli|catering|menu/.test(category);
-  const isHealthBeauty = /salon|spa|barber|nail|massage|beauty|hair|facial|gym|fitness|yoga|wellness|med spa/.test(category);
-  const isService      = /plumb|electr|clean|repair|landscap|handyman|hvac|roofing|paint|moving|pest|pool|carpet|window|mechanic/.test(category);
-  const isMLM          = /mlm|network|affiliate|direct sales?|marketing|opportunity|entrepreneur|distributor/.test(category);
-  const isProfessional = /accounti|legal|law|insurance|financial|consult|real estate|mortgage|tax/.test(category);
-  const isRetail       = /retail|shop|store|boutique|clothing|fashion|jewelry|gifts?|electronics/.test(category);
+  // If the business has menu items it is always treated as an ordering business,
+  // regardless of what the category label says.
+  const hasMenu        = Array.isArray(biz.menuItems) && biz.menuItems.length > 0;
+  const isRestaurant   = hasMenu || /restaurant|food|pizza|burger|cafe|bakery|coffee|sushi|taco|bbq|bar|grill|diner|bistro|deli|catering|menu/.test(category);
+  const isHealthBeauty = !hasMenu && /salon|spa|barber|nail|massage|beauty|hair|facial|gym|fitness|yoga|wellness|med spa/.test(category);
+  const isService      = !hasMenu && /plumb|electr|clean|repair|landscap|handyman|hvac|roofing|paint|moving|pest|pool|carpet|window|mechanic/.test(category);
+  const isMLM          = !hasMenu && /mlm|network|affiliate|direct sales?|marketing|opportunity|entrepreneur|distributor/.test(category);
+  const isProfessional = !hasMenu && /accounti|legal|law|insurance|financial|consult|real estate|mortgage|tax/.test(category);
+  const isRetail       = !hasMenu && /retail|shop|store|boutique|clothing|fashion|jewelry|gifts?|electronics/.test(category);
 
   let flow;
 

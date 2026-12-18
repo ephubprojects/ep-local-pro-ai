@@ -80,18 +80,20 @@ html, body {
   .order-main {
     flex-direction: row;
     align-items: flex-start;
+    justify-content: center;
     padding: 32px 24px 40px;
     gap: 28px;
   }
 
   #ai-card {
-    flex: 0 0 340px;
+    flex: 0 0 380px;
     position: sticky;
     top: 100px;
   }
 
   #cart-section {
     flex: 1;
+    max-width: 480px;
   }
 }
 
