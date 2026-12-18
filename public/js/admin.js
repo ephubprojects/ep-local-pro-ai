@@ -2936,6 +2936,7 @@ function renderAdminDocCards() {
       <div class="doc-row-status">
         <button class="status-btn status-approved ${st === 'approved' ? 'active' : ''}" data-status-approve title="Mark Approved">✓ Approved</button>
         <button class="status-btn status-declined ${st === 'declined' ? 'active' : ''}" data-status-decline title="Mark Declined">✕ Declined</button>
+        ${docData.type === 'invoice' ? `<button class="status-btn status-paid ${docData.paid ? 'active' : ''}" data-paid title="${docData.paid ? 'Mark as Unpaid' : 'Mark as Paid'}">${docData.paid ? '✓ Paid' : '💰 Mark Paid'}</button>` : ''}
       </div>
       <div class="doc-row-actions">
         ${docData.htmlContent ? `<button class="btn-action" data-view>👁 View</button>` : ''}
@@ -2943,8 +2944,21 @@ function renderAdminDocCards() {
         ${docData.id ? `<button class="btn-action btn-action-share" data-share>📤 Share</button>` : ''}
         ${docData.id ? `<button class="btn-action btn-action-copy" data-copy>🔗 Copy Link</button>` : ''}
         ${(docData.type==='estimate'||docData.type==='contract') ? `<button class="btn-action btn-action-sign" data-sign title="${docData.ownerSig ? 'Re-sign / View Signature' : 'Owner: Sign Document'}">✍️ Sign</button>` : ''}
+        <button class="btn-action btn-action-note ${docData.adminNote ? 'has-note' : ''}" data-note title="${docData.adminNote ? 'Edit note' : 'Add note'}">📝 Note</button>
         <button class="btn-action btn-action-del" data-del>🗑 Delete</button>
       </div>`;
+
+    const noteRow = document.createElement('div');
+    noteRow.className = `doc-note-row${docData.adminNote ? '' : ' hidden'}`;
+    noteRow.innerHTML = `
+      <span class="doc-note-label">📝 Note:</span>
+      <textarea class="doc-note-input" placeholder="Add an internal note...">${docData.adminNote || ''}</textarea>
+      <button class="doc-note-save" data-save-note>Save</button>`;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'doc-row-wrap';
+    wrap.appendChild(row);
+    wrap.appendChild(noteRow);
 
     if (docData.htmlContent) {
       row.querySelector('[data-view]')?.addEventListener('click', () => window._docViewDoc(docData.id));
@@ -2967,7 +2981,14 @@ function renderAdminDocCards() {
     row.querySelector('[data-del]')?.addEventListener('click',  () => window._docDeleteDoc(docData.id));
     row.querySelector('[data-status-approve]')?.addEventListener('click', () => window._docSetStatus(docData.id, st === 'approved' ? 'pending' : 'approved'));
     row.querySelector('[data-status-decline]')?.addEventListener('click', () => window._docSetStatus(docData.id, st === 'declined' ? 'pending' : 'declined'));
-    list.appendChild(row);
+    row.querySelector('[data-paid]')?.addEventListener('click', () => window._docTogglePaid(docData.id, !docData.paid));
+    row.querySelector('[data-note]')?.addEventListener('click', () => noteRow.classList.toggle('hidden'));
+    noteRow.querySelector('[data-save-note]')?.addEventListener('click', () => {
+      const text = noteRow.querySelector('.doc-note-input').value.trim();
+      window._docSaveNote(docData.id, text, noteRow, row.querySelector('[data-note]'));
+    });
+
+    list.appendChild(wrap);
   });
 }
 
@@ -2983,6 +3004,42 @@ window._docSetStatus = async function(docId, newStatus) {
   } catch (e) {
     console.error('Status update failed:', e);
     showToast('Could not update status.', 'error');
+  }
+};
+
+window._docTogglePaid = async function(docId, paid) {
+  if (!docId) return;
+  try {
+    const updateData = paid
+      ? { paid: true,  paidAt: serverTimestamp(), updatedAt: serverTimestamp() }
+      : { paid: false, paidAt: null,              updatedAt: serverTimestamp() };
+    await updateDoc(doc(db, 'documents', docId), updateData);
+    const idx = adminAllDocs.findIndex(d => d.id === docId);
+    if (idx !== -1) {
+      adminAllDocs[idx].paid   = paid;
+      adminAllDocs[idx].paidAt = paid ? new Date() : null;
+      renderAdminDocCards();
+    }
+  } catch (e) {
+    console.error('Paid toggle failed:', e);
+    showToast('Could not update paid status.', 'error');
+  }
+};
+
+window._docSaveNote = async function(docId, text, noteRow, noteBtn) {
+  if (!docId) return;
+  try {
+    await updateDoc(doc(db, 'documents', docId), { adminNote: text, updatedAt: serverTimestamp() });
+    const idx = adminAllDocs.findIndex(d => d.id === docId);
+    if (idx !== -1) adminAllDocs[idx].adminNote = text;
+    if (noteBtn) {
+      noteBtn.classList.toggle('has-note', !!text);
+      noteBtn.title = text ? 'Edit note' : 'Add note';
+    }
+    showToast('Note saved.', 'success');
+  } catch (e) {
+    console.error('Note save failed:', e);
+    showToast('Could not save note.', 'error');
   }
 };
 

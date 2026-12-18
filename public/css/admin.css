@@ -2831,6 +2831,61 @@ textarea.doc-input { resize: vertical; }
 .status-declined       { color: #dc2626; }
 .status-declined:hover { background: #fee2e2; }
 .status-declined.active{ background: #dc2626; color: #fff; border-color: #dc2626; }
+.status-paid           { color: #0369a1; }
+.status-paid:hover     { background: #e0f2fe; }
+.status-paid.active    { background: #0369a1; color: #fff; border-color: #0369a1; }
+
+.btn-action-note.has-note { color: #d97706; font-weight: 700; }
+
+.doc-row-wrap { border-bottom: 1px solid #f1f5f9; }
+.doc-row-wrap:last-child { border-bottom: none; }
+.doc-row-wrap .doc-row { border-bottom: none; }
+.doc-row-wrap:hover > .doc-row { background: #f8fafc; }
+
+.doc-note-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 16px 10px 20px;
+  background: #f8fafc;
+  border-top: 1px dashed #e2e8f0;
+}
+.doc-note-row.hidden { display: none; }
+.doc-note-label {
+  font-size: 0.75rem;
+  color: #64748b;
+  white-space: nowrap;
+  padding-top: 6px;
+  flex-shrink: 0;
+}
+.doc-note-input {
+  flex: 1;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 8px;
+  resize: vertical;
+  min-height: 44px;
+  max-height: 120px;
+  font-family: inherit;
+  color: #334155;
+  background: #fff;
+}
+.doc-note-input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 2px #e0e7ff; }
+.doc-note-save {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 6px;
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.doc-note-save:hover { background: #4f46e5; }
 
 @media (max-width: 640px) {
   .doc-row          { flex-wrap: wrap; padding: 10px 0; min-height: auto; }
@@ -2841,6 +2896,9 @@ textarea.doc-input { resize: vertical; }
   .doc-row-customer { width: 100%; padding: 4px 12px 0; white-space: normal; }
   .doc-row-status   { width: 100%; padding: 4px 12px; }
   .doc-row-actions  { width: 100%; padding: 4px 12px 6px; }
+  .doc-note-row     { flex-wrap: wrap; padding: 6px 12px 10px; }
+  .doc-note-label   { width: 100%; }
+  .doc-note-input   { width: 100%; }
 }
 
 /* ── Market Rate Calculator ─────────────────────────────────── */
