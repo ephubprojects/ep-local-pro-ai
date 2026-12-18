@@ -1481,6 +1481,8 @@ function downloadDocument(htmlContent, label) {
 
 // ── AI Settings ──────────────────────────────────────────────
 
+const PLATFORM_AGENT_ID = 'agent_2001m53k7x82fdeb6zygz5e9gwrt'; // EP HUB AI Voice Assistant
+
 const AI_VOICES_EN = [
   { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel',    gender: 'female' },
   { id: '9BWtsMINqrJLrRacOk9x', name: 'Aria',      gender: 'female' },
@@ -1567,7 +1569,7 @@ async function loadAiSettings() {
     const bizSnap = await getDoc(bizRef);
     const data    = bizSnap.data() || {};
 
-    qs('#agentIdInput').value  = data.agentId   || '';
+    qs('#agentIdInput').value  = data.agentId   || PLATFORM_AGENT_ID;
     qs('#greetingInput').value = data.greeting  || '';
     qs('#hoursInput').value    = data.hours      || '';
 
