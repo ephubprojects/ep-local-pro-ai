@@ -196,9 +196,7 @@ async function onMicClick() {
 // ── ElevenLabs (lazy loaded) ──────────────────────────────
 async function startAiCall() {
   // Lazily load the ElevenLabs client SDK only when user triggers a call
-  const { Conversation } = await import(
-    'https://cdn.jsdelivr.net/npm/@11labs/client@latest/dist/index.esm.js'
-  );
+  const { Conversation } = await import('https://esm.sh/@11labs/client');
 
   const lang    = bizData.lang || 'en';
   const voiceId = lang === 'es'
