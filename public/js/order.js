@@ -18,6 +18,8 @@ import {
   getDocs
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
+const PLATFORM_AGENT_ID = 'agent_2001m53k7x82fdeb6zygz5e9gwrt'; // EP HUB AI Voice Assistant
+
 // ── State ────────────────────────────────────────────────
 let bizData        = null;
 let cart           = [];   // [{ itemId, name, price, qty, emoji }]
@@ -199,18 +201,19 @@ async function startAiCall() {
     ? (bizData.voiceIdEs || 'onwK4e9ZLuTAKqWW03F9')
     : (bizData.voiceIdEn || '21m00Tcm4TlvDq8ikWAM');
 
+  const defaultGreeting = lang === 'es'
+    ? `¡Hola! Bienvenido a ${bizData.businessName || bizData.name || 'nuestro negocio'}. ¿En qué le puedo ayudar hoy?`
+    : `Hello! Welcome to ${bizData.businessName || bizData.name || 'our business'}. How can I help you today?`;
+
   currentSession = await Conversation.startSession({
-    agentId: bizData.agentId || 'DEFAULT_AGENT_ID',
+    agentId: bizData.agentId || PLATFORM_AGENT_ID,
     overrides: {
       agent: {
         prompt: {
-          prompt: buildAiPrompt(bizData)
+          prompt: buildAiPrompt(bizData, lang)
         },
         language: lang,
-        firstMessage:
-          bizData.greeting ||
-          bizData.aiGreeting?.en ||
-          'Hello! How can I help you today?'
+        firstMessage: bizData.greeting || defaultGreeting
       },
       tts: { voiceId, modelId: 'eleven_turbo_v2_5' }
     },
@@ -229,26 +232,34 @@ async function startAiCall() {
 }
 
 // ── AI prompt builder (category-aware) ───────────────────
-function buildAiPrompt(biz) {
+function buildAiPrompt(biz, lang) {
   if (biz.aiPromptBase) return biz.aiPromptBase; // custom override wins
 
+  const isES     = (lang || biz.lang || 'en') === 'es';
   const bizName  = biz.businessName || biz.bizName || biz.name || 'this business';
   const category = (biz.categoryName || biz.category || '').toLowerCase();
-  const hours    = biz.hours ? `\nBusiness hours: ${biz.hours}` : '';
-  const phone    = biz.phone ? `\nPhone: ${biz.phone}` : '';
-  const bio      = biz.bio   ? `\nAbout: ${biz.bio}`   : '';
+  const hours    = biz.hours ? (isES ? `\nHorario: ${biz.hours}` : `\nBusiness hours: ${biz.hours}`) : '';
+  const phone    = biz.phone ? (isES ? `\nTeléfono: ${biz.phone}` : `\nPhone: ${biz.phone}`) : '';
+  const bio      = biz.bio   ? (isES ? `\nAcerca de: ${biz.bio}` : `\nAbout: ${biz.bio}`) : '';
+
+  // Mexican Spanish language mandate — prepended to every Spanish prompt
+  const mxHeader = isES
+    ? `IDIOMA OBLIGATORIO: Responde SIEMPRE en español de México. Usa vocabulario mexicano (auto, camión, popote, ahorita, chido, etc.). NUNCA uses términos de España (coche, vosotros, ordenador, tío, guay). El cliente está en México.\n\n`
+    : '';
 
   // Build item/inventory list
   const itemList = Array.isArray(biz.menuItems) && biz.menuItems.length
-    ? '\n\nITEMS/MENU:\n' + biz.menuItems.map(item => {
+    ? (isES ? '\n\nMENÚ / PRODUCTOS:\n' : '\n\nITEMS/MENU:\n') + biz.menuItems.map(item => {
         const stock     = item.stock;
         const available = stock === undefined || stock > 0;
-        const stockTag  = stock !== undefined ? (available ? ` [${stock} in stock]` : ' [OUT OF STOCK]') : '';
+        const stockTag  = stock !== undefined
+          ? (available ? ` [${stock} ${isES ? 'en existencia' : 'in stock'}]` : (isES ? ' [AGOTADO]' : ' [OUT OF STOCK]'))
+          : '';
         return `- ${item.emoji || ''} ${item.name}: $${Number(item.price).toFixed(2)}${item.description ? ` — ${item.description}` : ''}${stockTag}`;
       }).join('\n')
     : '';
 
-  const services = biz.services ? `\n\nSERVICES OFFERED:\n${biz.services}` : '';
+  const services = biz.services ? (isES ? `\n\nSERVICIOS:\n${biz.services}` : `\n\nSERVICES OFFERED:\n${biz.services}`) : '';
 
   // Category detection
   const isRestaurant   = /restaurant|food|pizza|burger|cafe|bakery|coffee|sushi|taco|bbq|bar|grill|diner|bistro|deli|catering|menu/.test(category);
@@ -368,7 +379,7 @@ RULES:
 - Only use information provided — never guess or make things up.`;
   }
 
-  return flow + hours + phone + bio + services + itemList;
+  return mxHeader + flow + hours + phone + bio + services + itemList;
 }
 
 // ── AI tool handlers ──────────────────────────────────────

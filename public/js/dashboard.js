@@ -1709,9 +1709,10 @@ async function startAiTestCall() {
 
     const bizName = bizDoc?.name || '';
     const es = aitwLang === 'es';
+    const mxMandate = `IDIOMA OBLIGATORIO: Responde SIEMPRE en español de México. Usa vocabulario mexicano (auto, camión, ahorita, etc.). NUNCA uses términos de España (coche, vosotros, ordenador).\n\n`;
     const prompt = qs('#greetingInput')?.value.trim() ||
-      (es ? `Eres el recepcionista de IA de ${bizName}. Sé profesional y amable.`
-           : `You are the AI receptionist for ${bizName}. Be professional and friendly.`);
+      (es ? mxMandate + `Eres el recepcionista de IA de ${bizName}. Sé profesional, amable y conciso.`
+           : `You are the AI receptionist for ${bizName}. Be professional, friendly and concise.`);
     const firstMessage = es
       ? `¡Hola! Bienvenido a ${bizName}. Soy su recepcionista virtual. ¿En qué le puedo ayudar?`
       : `Hello! Welcome to ${bizName}. I'm your AI receptionist. How can I help you today?`;
