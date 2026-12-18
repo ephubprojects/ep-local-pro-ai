@@ -41,6 +41,14 @@
     <a data-nav="orders">
       <span class="nav-icon">📦</span> Orders
     </a>
+    <a data-nav="bookings">
+      <span class="nav-icon">📅</span> Bookings
+      <span id="bookingsBadge" style="display:none;background:#2563eb;color:#fff;border-radius:50%;font-size:.6rem;min-width:16px;height:16px;padding:0 4px;font-weight:800;margin-left:4px;line-height:16px;text-align:center;vertical-align:middle;"></span>
+    </a>
+    <a data-nav="ai-leads">
+      <span class="nav-icon">🤖</span> AI Leads
+      <span id="aiLeadsBadge" style="display:none;background:#16a34a;color:#fff;border-radius:50%;font-size:.6rem;min-width:16px;height:16px;padding:0 4px;font-weight:800;margin-left:4px;line-height:16px;text-align:center;vertical-align:middle;"></span>
+    </a>
     <a data-nav="menu">
       <span class="nav-icon">🍽️</span> Menu
     </a>
@@ -186,6 +194,55 @@
       </div>
 
     </div><!-- /orders -->
+
+
+    <!-- ════════════ SECTION: Bookings ════════════ -->
+    <div data-section="bookings" class="hidden">
+      <div class="section-card">
+        <div class="section-card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h2>📅 Bookings</h2>
+          <button class="btn-secondary" style="font-size:.8rem;padding:6px 14px;" onclick="window._loadBookings()">🔄 Refresh</button>
+        </div>
+        <p style="color:var(--muted);font-size:.85rem;margin:0 0 16px;">Appointments captured by your AI assistant.</p>
+
+        <!-- Filter tabs -->
+        <div class="filter-tabs" id="bookingFilterTabs" style="margin-bottom:16px;">
+          <button class="filter-tab active" data-bfilter="all"       onclick="window._filterBookings('all')">All</button>
+          <button class="filter-tab"        data-bfilter="pending"   onclick="window._filterBookings('pending')">⏳ Pending</button>
+          <button class="filter-tab"        data-bfilter="confirmed" onclick="window._filterBookings('confirmed')">✅ Confirmed</button>
+          <button class="filter-tab"        data-bfilter="completed" onclick="window._filterBookings('completed')">🎉 Done</button>
+          <button class="filter-tab"        data-bfilter="cancelled" onclick="window._filterBookings('cancelled')">❌ Cancelled</button>
+        </div>
+
+        <div id="bookingsList">
+          <div class="empty-state"><div class="empty-state-icon">📅</div><p>No bookings yet.</p></div>
+        </div>
+      </div>
+    </div><!-- /bookings -->
+
+
+    <!-- ════════════ SECTION: AI Leads ════════════ -->
+    <div data-section="ai-leads" class="hidden">
+      <div class="section-card">
+        <div class="section-card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h2>🤖 AI Leads</h2>
+          <button class="btn-secondary" style="font-size:.8rem;padding:6px 14px;" onclick="window._loadAiLeads()">🔄 Refresh</button>
+        </div>
+        <p style="color:var(--muted);font-size:.85rem;margin:0 0 16px;">Leads captured by your AI assistant during conversations.</p>
+
+        <!-- Stats row -->
+        <div class="stats-row" style="margin-bottom:20px;">
+          <div class="stat-card"><div class="stat-label">Total Leads</div><div class="stat-value" id="aiLeadTotal">—</div></div>
+          <div class="stat-card"><div class="stat-label">New</div><div class="stat-value" id="aiLeadNew" style="color:#2563eb;">—</div></div>
+          <div class="stat-card"><div class="stat-label">Contacted</div><div class="stat-value" id="aiLeadContacted" style="color:#d97706;">—</div></div>
+          <div class="stat-card"><div class="stat-label">Closed</div><div class="stat-value" id="aiLeadClosed" style="color:#16a34a;">—</div></div>
+        </div>
+
+        <div id="aiLeadsList">
+          <div class="empty-state"><div class="empty-state-icon">🤖</div><p>No AI leads yet.</p></div>
+        </div>
+      </div>
+    </div><!-- /ai-leads -->
 
 
     <!-- ════════════ SECTION: Menu ════════════ -->

@@ -273,6 +273,8 @@ function showSection(name) {
   if (name === 'qr')          { loadQrCodes(); }
   if (name === 'documents')   { loadDocuments(); }
   if (name === 'myleads')     { window._loadMyLeads(); }
+  if (name === 'bookings')    { window._loadBookings(); }
+  if (name === 'ai-leads')    { window._loadAiLeads(); }
   if (name === 'photos')      { window._loadPhotosSection(); }
   if (name === 'financing')   { _loadFinancingSection(); }
   if (name === 'gmb')        { window._loadGmbSection(); }
@@ -6602,3 +6604,172 @@ function _injectGrammarWidget() {
   s.src = '/js/grammar-widget.js';
   document.body.appendChild(s);
 }
+
+// ── Bookings ─────────────────────────────────────────────────
+let _allBookings = [];
+
+window._loadBookings = async function() {
+  const el = document.getElementById('bookingsList');
+  if (!el || !bizId) return;
+  el.innerHTML = '<div class="empty-state"><p>⏳ Loading…</p></div>';
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'bookings'),
+      where('bizId', '==', bizId),
+      orderBy('createdAt', 'desc'),
+      limit(200)
+    ));
+    _allBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    // Badge count (pending)
+    const pending = _allBookings.filter(b => b.status === 'pending').length;
+    const badge = document.getElementById('bookingsBadge');
+    if (badge) { badge.style.display = pending ? 'inline-block' : 'none'; badge.textContent = pending; }
+
+    window._filterBookings('all');
+  } catch(e) {
+    console.error('_loadBookings:', e);
+    el.innerHTML = '<div class="empty-state"><p>⚠️ Could not load bookings.</p></div>';
+  }
+};
+
+window._filterBookings = function(filter) {
+  document.querySelectorAll('#bookingFilterTabs .filter-tab').forEach(b => b.classList.toggle('active', b.dataset.bfilter === filter));
+  const list = filter === 'all' ? _allBookings : _allBookings.filter(b => b.status === filter);
+  _renderBookings(list);
+};
+
+function _renderBookings(list) {
+  const el = document.getElementById('bookingsList');
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📅</div><p>No bookings in this category.</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(b => {
+    const date     = b.createdAt?.toDate ? b.createdAt.toDate().toLocaleDateString() : '—';
+    const time     = b.createdAt?.toDate ? b.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const statusColors = { pending: '#d97706', confirmed: '#2563eb', completed: '#16a34a', cancelled: '#dc2626' };
+    const color    = statusColors[b.status] || '#64748b';
+    const statusOptions = ['pending','confirmed','completed','cancelled']
+      .map(s => `<option value="${s}" ${b.status === s ? 'selected' : ''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('');
+    return `
+      <div class="order-card" style="border-left:4px solid ${color};margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-weight:700;font-size:.95rem;">${b.name || 'Unknown'}</div>
+            ${b.phone   ? `<div style="font-size:.8rem;color:var(--muted);">📞 ${b.phone}</div>` : ''}
+            ${b.email   ? `<div style="font-size:.8rem;color:var(--muted);">✉️ ${b.email}</div>` : ''}
+            ${b.service ? `<div style="font-size:.82rem;margin-top:4px;"><strong>Service:</strong> ${b.service}</div>` : ''}
+            ${b.requestedDate || b.requestedTime ? `<div style="font-size:.82rem;"><strong>Requested:</strong> ${b.requestedDate || ''} ${b.requestedTime || ''}</div>` : ''}
+            ${b.notes   ? `<div style="font-size:.8rem;color:var(--muted);margin-top:4px;">${b.notes}</div>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+            <div style="font-size:.72rem;color:var(--muted);">${date} ${time}</div>
+            <select style="font-size:.78rem;border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;"
+              onchange="window._updateBookingStatus('${b.id}', this.value)">${statusOptions}</select>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window._updateBookingStatus = async function(id, status) {
+  try {
+    await updateDoc(doc(db, 'bookings', id), { status, updatedAt: serverTimestamp() });
+    const booking = _allBookings.find(b => b.id === id);
+    if (booking) booking.status = status;
+    showToast('Booking updated', 'success');
+    // Refresh badge
+    const pending = _allBookings.filter(b => b.status === 'pending').length;
+    const badge = document.getElementById('bookingsBadge');
+    if (badge) { badge.style.display = pending ? 'inline-block' : 'none'; badge.textContent = pending; }
+  } catch(e) { showToast('Update failed', 'error'); }
+};
+
+// ── AI Leads ─────────────────────────────────────────────────
+let _allAiLeads = [];
+
+window._loadAiLeads = async function() {
+  const el = document.getElementById('aiLeadsList');
+  if (!el || !bizId) return;
+  el.innerHTML = '<div class="empty-state"><p>⏳ Loading…</p></div>';
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'leads'),
+      where('bizId', '==', bizId),
+      orderBy('createdAt', 'desc'),
+      limit(200)
+    ));
+    _allAiLeads = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    // Stats
+    const total     = _allAiLeads.length;
+    const newCount  = _allAiLeads.filter(l => !l.status || l.status === 'new').length;
+    const contacted = _allAiLeads.filter(l => l.status === 'contacted').length;
+    const closed    = _allAiLeads.filter(l => l.status === 'closed').length;
+    const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setVal('aiLeadTotal', total); setVal('aiLeadNew', newCount); setVal('aiLeadContacted', contacted); setVal('aiLeadClosed', closed);
+
+    // Badge
+    const badge = document.getElementById('aiLeadsBadge');
+    if (badge) { badge.style.display = newCount ? 'inline-block' : 'none'; badge.textContent = newCount; }
+
+    _renderAiLeads(_allAiLeads);
+  } catch(e) {
+    console.error('_loadAiLeads:', e);
+    el.innerHTML = '<div class="empty-state"><p>⚠️ Could not load leads.</p></div>';
+  }
+};
+
+function _renderAiLeads(list) {
+  const el = document.getElementById('aiLeadsList');
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🤖</div><p>No AI leads yet. They appear here when your AI captures a lead during a conversation.</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(l => {
+    const date    = l.createdAt?.toDate ? l.createdAt.toDate().toLocaleDateString() : '—';
+    const time    = l.createdAt?.toDate ? l.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const status  = l.status || 'new';
+    const statusColors = { new: '#2563eb', contacted: '#d97706', closed: '#16a34a', lost: '#dc2626' };
+    const color   = statusColors[status] || '#64748b';
+    const statusOptions = ['new','contacted','closed','lost']
+      .map(s => `<option value="${s}" ${status === s ? 'selected' : ''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('');
+    return `
+      <div class="order-card" style="border-left:4px solid ${color};margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-weight:700;font-size:.95rem;">${l.name || 'Unknown'}</div>
+            ${l.phone    ? `<div style="font-size:.8rem;color:var(--muted);">📞 ${l.phone}</div>` : ''}
+            ${l.email    ? `<div style="font-size:.8rem;color:var(--muted);">✉️ ${l.email}</div>` : ''}
+            ${l.interest ? `<div style="font-size:.82rem;margin-top:4px;"><strong>Interest:</strong> ${l.interest}</div>` : ''}
+            ${l.notes    ? `<div style="font-size:.8rem;color:var(--muted);margin-top:4px;">${l.notes}</div>` : ''}
+            ${l.followUp ? `<div style="font-size:.8rem;margin-top:4px;color:#7c3aed;"><strong>Follow-up:</strong> ${l.followUp}</div>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+            <div style="font-size:.72rem;color:var(--muted);">${date} ${time}</div>
+            <select style="font-size:.78rem;border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;"
+              onchange="window._updateAiLeadStatus('${l.id}', this.value)">${statusOptions}</select>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window._updateAiLeadStatus = async function(id, status) {
+  try {
+    await updateDoc(doc(db, 'leads', id), { status, updatedAt: serverTimestamp() });
+    const lead = _allAiLeads.find(l => l.id === id);
+    if (lead) lead.status = status;
+    showToast('Lead updated', 'success');
+    // Refresh stats + badge
+    const newCount = _allAiLeads.filter(l => !l.status || l.status === 'new').length;
+    const badge = document.getElementById('aiLeadsBadge');
+    if (badge) { badge.style.display = newCount ? 'inline-block' : 'none'; badge.textContent = newCount; }
+    document.getElementById('aiLeadNew').textContent       = newCount;
+    document.getElementById('aiLeadContacted').textContent = _allAiLeads.filter(l => l.status === 'contacted').length;
+    document.getElementById('aiLeadClosed').textContent    = _allAiLeads.filter(l => l.status === 'closed').length;
+  } catch(e) { showToast('Update failed', 'error'); }
+};
