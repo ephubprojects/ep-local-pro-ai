@@ -181,10 +181,14 @@ async function onMicClick() {
   $mic_btn.disabled = true;
   updateCallStatus('connecting');
   try {
+    // Request mic permission explicitly so we can show a clear error if denied
+    await navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(s => s.getTracks().forEach(t => t.stop()))
+      .catch(() => { throw new Error('Microphone access denied. Please allow microphone in your browser and try again.'); });
     await startAiCall();
   } catch (err) {
     console.error('Failed to start AI call:', err);
-    updateCallStatus('error');
+    updateCallStatus('error', err.message);
     $mic_btn.disabled = false;
   }
 }
@@ -225,7 +229,13 @@ async function startAiCall() {
     },
     onMessage:      (msg)    => appendTranscript(msg.role, msg.message),
     onStatusChange: (status) => updateCallStatus(status),
-    onError:        (err)    => console.error('ElevenLabs error:', err)
+    onError:        (err)    => {
+      const msg = err?.message || String(err) || 'Unknown error';
+      console.error('ElevenLabs error:', msg);
+      updateCallStatus('error', msg);
+      currentSession = null;
+      $mic_btn.disabled = false;
+    }
   });
 
   updateCallStatus('connected');
@@ -794,7 +804,7 @@ function buildPaymentButtons() {
 }
 
 // ── Call status + transcript ──────────────────────────────
-function updateCallStatus(status) {
+function updateCallStatus(status, detail) {
   // Clear all state classes
   $status.className = '';
   $mic_btn.disabled = false;
@@ -833,7 +843,7 @@ function updateCallStatus(status) {
       break;
     case 'error':
       $mic_wrap.classList.remove('active');
-      $status.textContent = 'Connection failed. Try again.';
+      $status.textContent = detail || 'Connection failed. Try again.';
       $status.classList.add('error');
       $end_btn.classList.remove('visible');
       currentSession = null;
