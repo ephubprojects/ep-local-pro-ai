@@ -243,7 +243,8 @@
 }
 
 /* ── Stats Row ────────────────────────────────────────────── */
-.stats-grid {
+.stats-grid,
+.stats-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
@@ -1873,7 +1874,8 @@
     padding: 16px;
   }
 
-  .stats-grid {
+  .stats-grid,
+  .stats-row {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
@@ -1924,7 +1926,8 @@
 }
 
 @media (max-width: 480px) {
-  .stats-grid {
+  .stats-grid,
+  .stats-row {
     grid-template-columns: 1fr 1fr;
   }
 

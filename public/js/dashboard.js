@@ -275,6 +275,7 @@ function showSection(name) {
   if (name === 'myleads')     { window._loadMyLeads(); }
   if (name === 'bookings')    { window._loadBookings(); }
   if (name === 'ai-leads')    { window._loadAiLeads(); }
+  if (name === 'customers')   { window._loadCustomers(); }
   if (name === 'photos')      { window._loadPhotosSection(); }
   if (name === 'financing')   { _loadFinancingSection(); }
   if (name === 'gmb')        { window._loadGmbSection(); }
@@ -6772,4 +6773,195 @@ window._updateAiLeadStatus = async function(id, status) {
     document.getElementById('aiLeadContacted').textContent = _allAiLeads.filter(l => l.status === 'contacted').length;
     document.getElementById('aiLeadClosed').textContent    = _allAiLeads.filter(l => l.status === 'closed').length;
   } catch(e) { showToast('Update failed', 'error'); }
+};
+
+// ── Customers ─────────────────────────────────────────────
+const CUST_PAGE_SIZE = 25;
+let _allCustomers    = [];
+let _custFiltered    = [];
+let _custPage        = 0;
+
+window._loadCustomers = async function() {
+  const el = document.getElementById('customersList');
+  if (!el || !bizId) return;
+  el.innerHTML = '<div class="empty-state"><p>⏳ Loading…</p></div>';
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'customers'),
+      where('bizId', '==', bizId),
+      orderBy('lastOrderAt', 'desc'),
+      limit(500)
+    ));
+    _allCustomers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _custFiltered = _allCustomers;
+    _custPage     = 0;
+
+    // Stats
+    const total      = _allCustomers.length;
+    const withEmail  = _allCustomers.filter(c => c.email).length;
+    const revenue    = _allCustomers.reduce((s, c) => s + (c.totalSpent || 0), 0);
+    const avgOrder   = total ? (revenue / _allCustomers.reduce((s, c) => s + (c.orderCount || 0), 0)) : 0;
+    const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setVal('custTotal',     total);
+    setVal('custWithEmail', withEmail);
+    setVal('custRevenue',   '$' + revenue.toFixed(2));
+    setVal('custAvgOrder',  isFinite(avgOrder) ? '$' + avgOrder.toFixed(2) : '—');
+
+    // Recipient info for promo modal
+    const sub = _allCustomers.filter(c => c.email && !c.unsubscribed).length;
+    const ri = document.getElementById('promoRecipientInfo');
+    if (ri) ri.textContent = `${sub} opted-in customer${sub !== 1 ? 's' : ''} with email will receive this campaign.`;
+
+    _renderCustomers();
+  } catch(e) {
+    console.error('_loadCustomers:', e);
+    el.innerHTML = '<div class="empty-state"><p>⚠️ Could not load customers. Make sure the Firestore index for customers (bizId + lastOrderAt) exists.</p></div>';
+  }
+};
+
+window._filterCustomers = function(q) {
+  const term = (q || '').toLowerCase().trim();
+  _custFiltered = term
+    ? _allCustomers.filter(c =>
+        (c.name  || '').toLowerCase().includes(term) ||
+        (c.email || '').toLowerCase().includes(term) ||
+        (c.phone || '').toLowerCase().includes(term))
+    : _allCustomers;
+  _custPage = 0;
+  _renderCustomers();
+};
+
+function _renderCustomers() {
+  const el = document.getElementById('customersList');
+  const pg = document.getElementById('custPagination');
+  if (!el) return;
+
+  if (!_custFiltered.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👥</div><p>No customers found.</p></div>';
+    if (pg) pg.style.display = 'none';
+    return;
+  }
+
+  const start   = _custPage * CUST_PAGE_SIZE;
+  const page    = _custFiltered.slice(start, start + CUST_PAGE_SIZE);
+  const pages   = Math.ceil(_custFiltered.length / CUST_PAGE_SIZE);
+
+  el.innerHTML = page.map(c => {
+    const lastOrder = c.lastOrderAt?.toDate
+      ? c.lastOrderAt.toDate().toLocaleDateString()
+      : (c.lastOrderAt ? new Date(c.lastOrderAt).toLocaleDateString() : '—');
+    const badge = c.unsubscribed
+      ? '<span style="font-size:.68rem;background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:4px;padding:1px 6px;margin-left:6px;">unsubscribed</span>'
+      : (c.email ? '<span style="font-size:.68rem;background:#f0fdf4;color:#16a34a;border:1px solid #86efac;border-radius:4px;padding:1px 6px;margin-left:6px;">opted in</span>' : '');
+    return `
+      <div class="order-card" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-weight:700;font-size:.93rem;">${c.name || 'Unknown'}${badge}</div>
+          ${c.email ? `<div style="font-size:.8rem;color:var(--muted);">✉️ ${c.email}</div>` : ''}
+          ${c.phone ? `<div style="font-size:.8rem;color:var(--muted);">📞 ${c.phone}</div>` : ''}
+          <div style="font-size:.78rem;color:var(--muted);margin-top:3px;">Last order: ${lastOrder}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700;color:#16a34a;">$${(c.totalSpent || 0).toFixed(2)}</div>
+          <div style="font-size:.78rem;color:var(--muted);">${c.orderCount || 0} order${(c.orderCount || 0) !== 1 ? 's' : ''}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Pagination
+  if (pg) {
+    if (pages <= 1) { pg.style.display = 'none'; return; }
+    pg.style.display = 'flex';
+    pg.innerHTML = Array.from({ length: pages }, (_, i) =>
+      `<button onclick="window._custGoPage(${i})"
+        style="padding:5px 12px;border-radius:6px;border:1.5px solid var(--border);background:${i === _custPage ? 'var(--primary,#2563eb)' : '#fff'};color:${i === _custPage ? '#fff' : 'inherit'};cursor:pointer;font-size:.82rem;">
+        ${i + 1}
+      </button>`
+    ).join('');
+  }
+}
+
+window._custGoPage = function(p) {
+  _custPage = p;
+  _renderCustomers();
+};
+
+// ── Promo Composer ────────────────────────────────────────
+window._openPromoComposer = function() {
+  const modal = document.getElementById('promoModal');
+  if (!modal) return;
+
+  // Refresh recipient count from already-loaded customers
+  const sub = _allCustomers.filter(c => c.email && !c.unsubscribed).length;
+  const ri  = document.getElementById('promoRecipientInfo');
+  if (ri) ri.innerHTML = sub
+    ? `<strong>${sub}</strong> opted-in customer${sub !== 1 ? 's' : ''} with email will receive this campaign.`
+    : '⚠️ No opted-in customers with email addresses yet. You can still send a test email below.';
+
+  // Clear previous result
+  const res = document.getElementById('promoResult');
+  if (res) res.textContent = '';
+
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+};
+
+window._closePromoComposer = function() {
+  const modal = document.getElementById('promoModal');
+  if (modal) modal.style.display = 'none';
+  document.body.style.overflow = '';
+};
+
+window._sendPromo = async function(testMode) {
+  const subject   = (document.getElementById('promoSubject')?.value  || '').trim();
+  const htmlBody  = (document.getElementById('promoBody')?.value     || '').trim();
+  const testEmail = (document.getElementById('promoTestEmail')?.value || '').trim();
+  const resEl     = document.getElementById('promoResult');
+  const sendBtn   = document.getElementById('promoSendBtn');
+
+  if (!subject)  { showToast('Subject is required', 'error'); return; }
+  if (!htmlBody) { showToast('Message body is required', 'error'); return; }
+  if (testMode && !testEmail) { showToast('Enter a test email address first', 'error'); return; }
+
+  if (!testMode) {
+    const sub = _allCustomers.filter(c => c.email && !c.unsubscribed).length;
+    if (!confirm(`Send this promo to ${sub} opted-in customer${sub !== 1 ? 's' : ''}?`)) return;
+  }
+
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '⏳ Sending…'; }
+  if (resEl)   resEl.textContent = '';
+
+  try {
+    const payload = {
+      bizId,
+      bizName:  bizDoc?.businessName || bizDoc?.name || '',
+      fromName: bizDoc?.businessName || bizDoc?.name || '',
+      subject,
+      htmlBody,
+    };
+    if (testMode) payload.testEmail = testEmail;
+
+    const resp = await fetch('/.netlify/functions/send-promo', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+    });
+    const data = await resp.json();
+
+    if (!resp.ok) throw new Error(data.error || 'Unknown error');
+
+    if (testMode) {
+      if (resEl) resEl.innerHTML = `<span style="color:#16a34a;">✅ Test email sent to ${testEmail}</span>`;
+      showToast('Test email sent!', 'success');
+    } else {
+      if (resEl) resEl.innerHTML = `<span style="color:#16a34a;">✅ Campaign sent to ${data.sent} customer${data.sent !== 1 ? 's' : ''}.</span>`;
+      showToast(`Promo sent to ${data.sent} customers!`, 'success');
+      window._closePromoComposer();
+    }
+  } catch(e) {
+    if (resEl) resEl.innerHTML = `<span style="color:#dc2626;">❌ ${e.message}</span>`;
+    showToast('Send failed: ' + e.message, 'error');
+  } finally {
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '📤 Send to All Opted-In Customers'; }
+  }
 };

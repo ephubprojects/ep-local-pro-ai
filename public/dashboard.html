@@ -49,6 +49,9 @@
       <span class="nav-icon">🤖</span> AI Leads
       <span id="aiLeadsBadge" style="display:none;background:#16a34a;color:#fff;border-radius:50%;font-size:.6rem;min-width:16px;height:16px;padding:0 4px;font-weight:800;margin-left:4px;line-height:16px;text-align:center;vertical-align:middle;"></span>
     </a>
+    <a data-nav="customers">
+      <span class="nav-icon">👥</span> Customers
+    </a>
     <a data-nav="menu">
       <span class="nav-icon">🍽️</span> Menu
     </a>
@@ -243,6 +246,86 @@
         </div>
       </div>
     </div><!-- /ai-leads -->
+
+
+    <!-- ════════════ SECTION: Customers ════════════ -->
+    <div data-section="customers" class="hidden">
+      <div class="section-card">
+        <div class="section-card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h2>👥 Customers</h2>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-secondary" style="font-size:.8rem;padding:6px 14px;" onclick="window._loadCustomers()">🔄 Refresh</button>
+            <button class="btn-primary"   style="font-size:.8rem;padding:6px 16px;" onclick="window._openPromoComposer()">📧 Send Promo Email</button>
+          </div>
+        </div>
+        <p style="color:var(--muted);font-size:.85rem;margin:0 0 16px;">Customers who ordered or were captured by your AI assistant.</p>
+
+        <!-- Stats row -->
+        <div class="stats-row" style="margin-bottom:20px;">
+          <div class="stat-card"><div class="stat-label">Total Customers</div><div class="stat-value" id="custTotal">—</div></div>
+          <div class="stat-card"><div class="stat-label">With Email</div><div class="stat-value" id="custWithEmail" style="color:#2563eb;">—</div></div>
+          <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value" id="custRevenue" style="color:#16a34a;">—</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Order</div><div class="stat-value" id="custAvgOrder">—</div></div>
+        </div>
+
+        <!-- Search -->
+        <div style="margin-bottom:14px;">
+          <input type="text" id="custSearch" placeholder="Search by name, email or phone…"
+            style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.88rem;box-sizing:border-box;"
+            oninput="window._filterCustomers(this.value)" />
+        </div>
+
+        <div id="customersList">
+          <div class="empty-state"><div class="empty-state-icon">👥</div><p>No customers yet.</p></div>
+        </div>
+
+        <!-- Pagination -->
+        <div id="custPagination" style="display:none;display:flex;justify-content:center;gap:10px;margin-top:16px;"></div>
+      </div>
+    </div><!-- /customers -->
+
+    <!-- ── Promo Composer Modal ─────────────────────────────── -->
+    <div id="promoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;overflow-y:auto;padding:24px 16px;">
+      <div style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;padding:28px;box-shadow:0 8px 40px rgba(0,0,0,.18);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <h2 style="margin:0;font-size:1.1rem;">📧 Send Promotional Email</h2>
+          <button onclick="window._closePromoComposer()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);">✕</button>
+        </div>
+
+        <div id="promoRecipientInfo" style="background:#f1f5f9;border-radius:8px;padding:10px 14px;font-size:.83rem;color:var(--muted);margin-bottom:16px;">
+          Loading recipient count…
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:.83rem;font-weight:600;margin-bottom:4px;display:block;">Subject</label>
+          <input type="text" id="promoSubject" placeholder="Your exclusive offer from us 🎉"
+            style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.9rem;box-sizing:border-box;" />
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:.83rem;font-weight:600;margin-bottom:4px;display:block;">
+            Message Body <span style="font-weight:400;color:var(--muted)">(HTML or plain text)</span>
+          </label>
+          <textarea id="promoBody" rows="8" placeholder="<p>Hi there! We have a special offer just for you...</p>"
+            style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.88rem;resize:vertical;box-sizing:border-box;font-family:monospace;"></textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="font-size:.83rem;font-weight:600;margin-bottom:4px;display:block;">
+            Test Email <span style="font-weight:400;color:var(--muted)">(optional — send preview to this address only)</span>
+          </label>
+          <input type="email" id="promoTestEmail" placeholder="you@example.com"
+            style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.9rem;box-sizing:border-box;" />
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn-secondary" style="flex:1;min-width:120px;" onclick="window._sendPromo(true)">🧪 Send Test</button>
+          <button class="btn-primary"   style="flex:2;min-width:180px;" onclick="window._sendPromo(false)" id="promoSendBtn">📤 Send to All Opted-In Customers</button>
+        </div>
+
+        <div id="promoResult" style="margin-top:14px;font-size:.85rem;"></div>
+      </div>
+    </div><!-- /promoModal -->
 
 
     <!-- ════════════ SECTION: Menu ════════════ -->
