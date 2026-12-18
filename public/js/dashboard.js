@@ -1508,9 +1508,11 @@ let _vpLang   = 'en';
 let _vpGender = 'all';
 
 window.vpSetLang = (lang) => {
-  _vpLang = lang;
+  _vpLang  = lang;
+  aitwLang = lang;
   qs('#vpLangEN')?.classList.toggle('active', lang === 'en');
   qs('#vpLangES')?.classList.toggle('active', lang === 'es');
+  updateAitwLangBtns();
   renderVoicePicker();
 };
 
@@ -1608,8 +1610,8 @@ async function loadAiSettings() {
 
   qs('#saveAiSettingsBtn').onclick = saveAiSettings;
 
-  qs('#langEN').onclick = () => { selectedLang = 'en'; updateLangToggle('en'); };
-  qs('#langES').onclick = () => { selectedLang = 'es'; updateLangToggle('es'); };
+  qs('#langEN').onclick = () => { selectedLang = 'en'; updateLangToggle('en'); vpSetLang('en'); setAiTestLang('en'); };
+  qs('#langES').onclick = () => { selectedLang = 'es'; updateLangToggle('es'); vpSetLang('es'); setAiTestLang('es'); };
 
   qs('#copyUrlBtn').onclick = () => {
     const url = `https://eplocalpro.com/ai/${bizSlug}`;
