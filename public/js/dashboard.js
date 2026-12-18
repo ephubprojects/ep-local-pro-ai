@@ -1479,17 +1479,73 @@ function downloadDocument(htmlContent, label) {
 // ── AI Settings ──────────────────────────────────────────────
 
 const AI_VOICES_EN = [
-  { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel' },
-  { id: '9BWtsMINqrJLrRacOk9x', name: 'Aria'   },
-  { id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie' },
-  { id: 'CwhRBWXHgrhyhFiotyx9', name: 'Roger'  },
+  { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel',    gender: 'female' },
+  { id: '9BWtsMINqrJLrRacOk9x', name: 'Aria',      gender: 'female' },
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah',     gender: 'female' },
+  { id: 'AZnzlk1XvdvUeBnXmlld', name: 'Domi',      gender: 'female' },
+  { id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie',   gender: 'male'   },
+  { id: 'CwhRBWXHgrhyhFiotyx9', name: 'Roger',     gender: 'male'   },
+  { id: 'VR6AewLTigWG4xSOukaG', name: 'Arnold',    gender: 'male'   },
+  { id: 'ErXwobaYiN019PkySvjV', name: 'Antoni',    gender: 'male'   },
 ];
 const AI_VOICES_ES = [
-  { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Valentina' },
-  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sofía'     },
-  { id: 'pNInz6obpgDQGcFmaJgB', name: 'Alejandro' },
-  { id: 'TxGEqnHWrfWFTfGW9XjX', name: 'Diego'     },
+  { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Valentina', gender: 'female' },
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sofía',     gender: 'female' },
+  { id: 'MF3mGyEYCl7XYWbV9V6O', name: 'Elena',     gender: 'female' },
+  { id: 'AZnzlk1XvdvUeBnXmlld', name: 'Carmen',    gender: 'female' },
+  { id: 'pNInz6obpgDQGcFmaJgB', name: 'Alejandro', gender: 'male'   },
+  { id: 'TxGEqnHWrfWFTfGW9XjX', name: 'Diego',     gender: 'male'   },
+  { id: 'VR6AewLTigWG4xSOukaG', name: 'Carlos',    gender: 'male'   },
+  { id: 'ErXwobaYiN019PkySvjV', name: 'Miguel',    gender: 'male'   },
 ];
+
+let _vpLang   = 'en';
+let _vpGender = 'all';
+
+window.vpSetLang = (lang) => {
+  _vpLang = lang;
+  qs('#vpLangEN')?.classList.toggle('active', lang === 'en');
+  qs('#vpLangES')?.classList.toggle('active', lang === 'es');
+  renderVoicePicker();
+};
+
+window.vpSetGender = (gender) => {
+  _vpGender = gender;
+  document.querySelectorAll('.vp-gender-btn').forEach(b => b.classList.toggle('active', b.dataset.gender === gender));
+  renderVoicePicker();
+};
+
+function renderVoicePicker() {
+  const grid      = qs('#voicePickerGrid');
+  if (!grid) return;
+  const voices    = _vpLang === 'es' ? AI_VOICES_ES : AI_VOICES_EN;
+  const inputId   = _vpLang === 'es' ? '#voiceIdEsSelect' : '#voiceIdEnSelect';
+  const currentId = qs(inputId)?.value || voices[0].id;
+  const filtered  = _vpGender === 'all' ? voices : voices.filter(v => v.gender === _vpGender);
+
+  grid.innerHTML = filtered.map(v => `
+    <div class="voice-card ${v.id === currentId ? 'selected' : ''}" onclick="vpSelect('${v.id}')">
+      <div class="voice-card-name">${v.name}</div>
+      <span class="voice-card-badge ${v.gender}">${v.gender === 'female' ? '♀ Female' : '♂ Male'}</span>
+      <button class="voice-card-preview" onclick="event.stopPropagation();vpPreview('${v.id}')">▶ Preview</button>
+    </div>`).join('');
+}
+
+window.vpSelect = (voiceId) => {
+  const inputId = _vpLang === 'es' ? '#voiceIdEsSelect' : '#voiceIdEnSelect';
+  const inp = qs(inputId);
+  if (inp) inp.value = voiceId;
+  // Also update the test widget voice
+  aitwVoiceId = voiceId;
+  renderVoicePicker();
+};
+
+window.vpPreview = async (voiceId) => {
+  const agentId = qs('#agentIdInput')?.value.trim();
+  if (!agentId) { showToast('Enter your ElevenLabs Agent ID first to preview voices.', 'error'); return; }
+  aitwVoiceId = voiceId;
+  await startAiTestCall();
+};
 
 let aitwLang      = 'en';
 let aitwVoiceId   = AI_VOICES_EN[0].id;
@@ -1515,15 +1571,18 @@ async function loadAiSettings() {
     selectedLang = data.lang || 'en';
     updateLangToggle(selectedLang);
 
-    // Voice dropdowns
-    qs('#voiceIdEnSelect').value = data.voiceIdEn || AI_VOICES_EN[0].id;
-    qs('#voiceIdEsSelect').value = data.voiceIdEs || AI_VOICES_ES[0].id;
+    // Voice picker — set hidden input values then render cards
+    const savedEnVoice = data.voiceIdEn || AI_VOICES_EN[0].id;
+    const savedEsVoice = data.voiceIdEs || AI_VOICES_ES[0].id;
+    const enInp = qs('#voiceIdEnSelect'); if (enInp) enInp.value = savedEnVoice;
+    const esInp = qs('#voiceIdEsSelect'); if (esInp) esInp.value = savedEsVoice;
+    _vpLang   = selectedLang;
+    _vpGender = 'all';
+    vpSetLang(selectedLang);
 
     // Sync test widget with saved settings
     aitwLang    = selectedLang;
-    aitwVoiceId = selectedLang === 'es'
-      ? (data.voiceIdEs || AI_VOICES_ES[0].id)
-      : (data.voiceIdEn || AI_VOICES_EN[0].id);
+    aitwVoiceId = selectedLang === 'es' ? savedEsVoice : savedEnVoice;
     renderAitwVoicePills();
     updateAitwLangBtns();
 

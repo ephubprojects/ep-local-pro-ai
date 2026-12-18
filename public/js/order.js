@@ -81,6 +81,12 @@ const $pay_btns    = $('payment-buttons');
 
   if (!bizData) return showError();
 
+  // AI is gated to Pro ($279/mo) plan
+  const plan = bizData.plan || 'trial';
+  if (plan !== 'pro' && !bizData.aiEnabled && !bizData.isDemo) {
+    return showUpgradeGate(bizData.businessName || bizData.name || 'this business');
+  }
+
   populateHeader();
   buildOrderTypeTabs();
   hideSkeleton();
@@ -147,6 +153,16 @@ function hideSkeleton() {
 
 function showError() {
   $skeleton.style.display = 'none';
+  $error.classList.add('visible');
+}
+
+function showUpgradeGate(bizName) {
+  $skeleton.style.display = 'none';
+  $error.innerHTML = `
+    <div class="error-icon">🤖</div>
+    <h2 class="error-heading">AI Ordering Not Active</h2>
+    <p class="error-sub">${bizName} hasn't activated the AI Pro plan yet.<br>Ask them to upgrade at <strong>eplocalpro.com</strong> to enable AI ordering.</p>
+  `;
   $error.classList.add('visible');
 }
 

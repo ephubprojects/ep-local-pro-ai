@@ -854,25 +854,28 @@
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label for="voiceIdEnSelect">EN Voice</label>
-              <select id="voiceIdEnSelect">
-                <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Female)</option>
-                <option value="9BWtsMINqrJLrRacOk9x">Aria (Female)</option>
-                <option value="IKne3meq5aSn9XLyUdCD">Charlie (Male)</option>
-                <option value="CwhRBWXHgrhyhFiotyx9">Roger (Male)</option>
-              </select>
+          <!-- Voice Picker -->
+          <div class="form-group">
+            <label>🎙️ AI Voice</label>
+            <!-- Hidden inputs — read by saveAiSettings() -->
+            <input type="hidden" id="voiceIdEnSelect" />
+            <input type="hidden" id="voiceIdEsSelect" />
+
+            <!-- Language tabs -->
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <button type="button" id="vpLangEN" class="btn-secondary" style="font-size:.8rem;padding:5px 14px;" onclick="vpSetLang('en')">🇺🇸 English</button>
+              <button type="button" id="vpLangES" class="btn-secondary" style="font-size:.8rem;padding:5px 14px;" onclick="vpSetLang('es')">🇪🇸 Spanish</button>
             </div>
-            <div class="form-group">
-              <label for="voiceIdEsSelect">ES Voice</label>
-              <select id="voiceIdEsSelect">
-                <option value="onwK4e9ZLuTAKqWW03F9">Valentina (Female)</option>
-                <option value="EXAVITQu4vr4xnSDxMaL">Sofía (Female)</option>
-                <option value="pNInz6obpgDQGcFmaJgB">Alejandro (Male)</option>
-                <option value="TxGEqnHWrfWFTfGW9XjX">Diego (Male)</option>
-              </select>
+
+            <!-- Gender filter -->
+            <div style="display:flex;gap:6px;margin-bottom:14px;">
+              <button type="button" class="vp-gender-btn active" data-gender="all"    onclick="vpSetGender('all')">All</button>
+              <button type="button" class="vp-gender-btn"        data-gender="female" onclick="vpSetGender('female')">👩 Female</button>
+              <button type="button" class="vp-gender-btn"        data-gender="male"   onclick="vpSetGender('male')">👨 Male</button>
             </div>
+
+            <!-- Voice cards grid -->
+            <div id="voicePickerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;"></div>
           </div>
 
           <!-- AI Widget Button Style -->
