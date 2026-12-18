@@ -6,7 +6,7 @@
 
 import { db } from '/js/firebase.js';
 import {
-  collection, query, where, onSnapshot, doc, updateDoc,
+  collection, query, where, onSnapshot, doc, getDoc, updateDoc,
   serverTimestamp, orderBy, getDocs
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
@@ -77,16 +77,26 @@ async function loadBusiness() {
   const collections = ['businesses', 'demos'];
 
   for (const col of collections) {
+    // Try slug field first
     const q = query(collection(db, col), where('slug', '==', bizSlug));
     const snap = await getDocs(q);
     if (!snap.empty) {
       const bizDoc = snap.docs[0];
       bizId = bizDoc.id;
       const data = bizDoc.data();
-      const name = data.name || data.businessName || bizSlug;
-      document.getElementById('kds-biz-name').textContent = name;
+      document.getElementById('kds-biz-name').textContent = data.name || data.businessName || bizSlug;
       return;
     }
+    // Fall back: treat bizSlug as a document ID
+    try {
+      const docSnap = await getDoc(doc(db, col, bizSlug));
+      if (docSnap.exists()) {
+        bizId = docSnap.id;
+        const data = docSnap.data();
+        document.getElementById('kds-biz-name').textContent = data.name || data.businessName || bizSlug;
+        return;
+      }
+    } catch {}
   }
 
   throw new Error(`No business found with slug: ${bizSlug}`);

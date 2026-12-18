@@ -89,14 +89,19 @@ const $pay_btns    = $('payment-buttons');
 
 // ── Firestore helpers ─────────────────────────────────────
 async function loadBySlug(collectionName, slug) {
-  const q = query(
-    collection(db, collectionName),
-    where('slug', '==', slug)
-  );
+  // Try slug field first
+  const q = query(collection(db, collectionName), where('slug', '==', slug));
   const snap = await getDocs(q);
-  if (snap.empty) return null;
-  const docSnap = snap.docs[0];
-  return { id: docSnap.id, ...docSnap.data() };
+  if (!snap.empty) {
+    const docSnap = snap.docs[0];
+    return { id: docSnap.id, ...docSnap.data() };
+  }
+  // Fall back: treat slug as a document ID
+  try {
+    const docSnap = await getDoc(doc(db, collectionName, slug));
+    if (docSnap.exists()) return { id: docSnap.id, ...docSnap.data() };
+  } catch {}
+  return null;
 }
 
 // ── UI: hydrate header ────────────────────────────────────

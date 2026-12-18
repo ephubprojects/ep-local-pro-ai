@@ -955,7 +955,7 @@ function dmPopulateShare() {
   const ku = qs('#dmKitchenUrl'); if (ku) ku.value = kitchenUrl;
   const ou = qs('#dmOrderUrl');   if (ou) ou.value = orderUrl;
   const qr = qs('#dmQrCode');
-  if (qr) qr.innerHTML = `<img src="https://chart.googleapis.com/chart?chs=200x200&cht=qr&chl=${encodeURIComponent(menuUrl)}" alt="QR Code" width="200" height="200" loading="lazy" />`;
+  if (qr) qr.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(menuUrl)}" alt="QR Code" width="200" height="200" loading="lazy" />`;
 }
 
 window._dmCopyUrl = (inputId) => {
