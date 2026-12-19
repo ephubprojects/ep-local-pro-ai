@@ -209,7 +209,7 @@ async function onMicClick() {
 // ── ElevenLabs (lazy loaded) ──────────────────────────────
 async function startAiCall() {
   // Lazily load the ElevenLabs client SDK only when user triggers a call
-  const { Conversation } = await import('https://esm.sh/@11labs/client');
+  const { Conversation } = await import('https://esm.sh/@elevenlabs/client@0.15.0');
 
   const lang    = bizData.lang || 'en';
   const voiceId = lang === 'es'
@@ -757,7 +757,7 @@ async function placeOrder() {
   try {
     const orderDoc = {
       businessId: bizData.id,
-      slug:        bizData.slug,
+      slug:        bizData.slug || '',
       categoryId:  bizData.categoryId   || null,
       items:       cart,
       total:       calcTotal(),
