@@ -105,6 +105,12 @@ const $pay_btns    = $('payment-buttons');
   }
 
   populateHeader();
+  if (bizData.aiBgImage) {
+    document.body.style.backgroundImage    = `url(${bizData.aiBgImage})`;
+    document.body.style.backgroundSize     = 'cover';
+    document.body.style.backgroundPosition = 'center';
+    document.body.style.backgroundAttachment = 'fixed';
+  }
   buildOrderTypeTabs();
   hideSkeleton();
   bindEvents();
