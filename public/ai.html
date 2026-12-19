@@ -186,7 +186,7 @@
 <script type="module">
 import { db } from '/js/firebase.js';
 import {
-  collection, doc, getDoc, query, where, getDocs
+  collection, doc, getDoc, query, where, getDocs, addDoc, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 // ── Voices ───────────────────────────────────────────────
@@ -241,6 +241,7 @@ let voiceId    = VOICES_EN[0].id;
 let session    = null;
 let callActive = false;
 let sdkLoading = false;
+let aiCart     = [];
 
 // ── Boot ──────────────────────────────────────────────────
 (async () => {
@@ -408,6 +409,8 @@ async function startCall() {
         ? `¡Hola! Bienvenido a ${bizName}. Soy su recepcionista virtual. ¿En qué le puedo ayudar?`
         : `Hello! Welcome to ${bizName}. I'm your AI receptionist. How can I help you today?`);
 
+    aiCart = [];
+
     session = await window._aiConvClass.startSession({
       agentId: biz.agentId,
       overrides: {
@@ -417,6 +420,80 @@ async function startCall() {
           firstMessage,
         },
         tts: { voiceId, modelId: 'eleven_turbo_v2_5' }
+      },
+      clientTools: {
+        add_to_cart: (params) => {
+          aiCart.push({
+            name:   params.name   || '',
+            price:  Number(params.price) || 0,
+            qty:    Number(params.qty)   || 1,
+            itemId: params.itemId || params.name || '',
+          });
+          return 'Added to cart!';
+        },
+        place_order: async () => {
+          if (!aiCart.length) return 'Cart is empty.';
+          try {
+            const total = aiCart.reduce((s, i) => s + i.price * i.qty, 0);
+            await addDoc(collection(db, 'orders'), {
+              businessId: biz.id,
+              slug:       biz.slug || '',
+              items:      aiCart,
+              total,
+              orderType:  'pickup',
+              notes:      '',
+              status:     'new',
+              source:     'ai-voice',
+              createdAt:  serverTimestamp(),
+              isDemo:     biz.isDemo || false,
+            });
+            aiCart = [];
+            return 'Order placed successfully!';
+          } catch (e) {
+            console.error('place_order failed:', e);
+            return 'Order could not be saved. Please try again.';
+          }
+        },
+        save_booking: async (params) => {
+          try {
+            await addDoc(collection(db, 'bookings'), {
+              bizId:    biz.id,
+              bizName:  biz.name || biz.businessName || '',
+              name:     params.name    || '',
+              phone:    params.phone   || '',
+              email:    params.email   || '',
+              date:     params.date    || '',
+              time:     params.time    || '',
+              notes:    params.notes   || '',
+              status:   'pending',
+              source:   'ai-voice',
+              createdAt: serverTimestamp(),
+            });
+            return 'Booking saved!';
+          } catch (e) {
+            console.error('save_booking failed:', e);
+            return 'Booking could not be saved.';
+          }
+        },
+        capture_lead: async (params) => {
+          try {
+            await addDoc(collection(db, 'leads'), {
+              bizId:    biz.id,
+              bizName:  biz.name || biz.businessName || '',
+              name:     params.name     || '',
+              phone:    params.phone    || '',
+              email:    params.email    || '',
+              interest: params.interest || '',
+              notes:    params.notes    || '',
+              source:   'ai-voice',
+              createdAt: serverTimestamp(),
+            });
+            return 'Lead captured!';
+          } catch (e) {
+            console.error('capture_lead failed:', e);
+            return 'Could not save contact.';
+          }
+        },
       },
       onConnect: () => {
         document.getElementById('end-btn').classList.add('show');
