@@ -89,15 +89,6 @@
         <div class="order-type-wrap" id="order-type-wrap" role="group" aria-label="Order type"></div>
       </div>
 
-      <!-- Customer info -->
-      <div class="cart-card" id="customer-info-card">
-        <label class="field-label">Your info <span style="font-weight:400;color:var(--muted,#64748b)">(for confirmation &amp; exclusive offers)</span></label>
-        <input type="text"  id="customer-name"  placeholder="Your name"           autocomplete="name"   style="width:100%;padding:9px 12px;border:1.5px solid var(--border,#e2e8f0);border-radius:8px;font-size:.9rem;margin-bottom:8px;box-sizing:border-box;outline:none;"/>
-        <input type="email" id="customer-email" placeholder="Email (optional)"    autocomplete="email"  style="width:100%;padding:9px 12px;border:1.5px solid var(--border,#e2e8f0);border-radius:8px;font-size:.9rem;margin-bottom:8px;box-sizing:border-box;outline:none;"/>
-        <input type="tel"   id="customer-phone" placeholder="Phone (optional)"    autocomplete="tel"    style="width:100%;padding:9px 12px;border:1.5px solid var(--border,#e2e8f0);border-radius:8px;font-size:.9rem;box-sizing:border-box;outline:none;"/>
-        <p style="font-size:.72rem;color:var(--muted,#64748b);margin:6px 0 0;">We never share your info. Unsubscribe anytime.</p>
-      </div>
-
       <!-- Notes -->
       <div class="cart-card">
         <label class="field-label" for="order-notes">Special instructions <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
@@ -128,6 +119,14 @@
 
       <p class="payment-label">Pay with</p>
       <div class="payment-buttons" id="payment-buttons"></div>
+
+      <div class="pay-cust-info">
+        <p class="payment-label" style="margin-top:20px">Your info <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional — for offers &amp; confirmation)</span></p>
+        <input type="text"  id="customer-name"  placeholder="Your name"        autocomplete="name"  class="pay-info-input"/>
+        <input type="email" id="customer-email" placeholder="Email (optional)" autocomplete="email" class="pay-info-input"/>
+        <input type="tel"   id="customer-phone" placeholder="Phone (optional)" autocomplete="tel"   class="pay-info-input"/>
+        <p class="pay-info-note">We never share your info. Unsubscribe anytime.</p>
+      </div>
 
       <div class="pay-confirm-wrap">
         <button id="confirm-pay-btn" class="confirm-pay-btn" onclick="window._confirmPayment()">

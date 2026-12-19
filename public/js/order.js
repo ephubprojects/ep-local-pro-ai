@@ -772,9 +772,6 @@ async function placeOrder() {
     orderId = ref.id;
     orderToast('✓ Order sent to kitchen!', 'success');
 
-    // Save / upsert customer record for promotional use
-    upsertCustomer(calcTotal()).catch(() => {});
-
     // Decrement stock for items that track inventory
     if (Array.isArray(bizData.menuItems) && bizData.id) {
       let changed = false;
@@ -964,6 +961,8 @@ async function confirmPayment() {
     if (btn) btn.style.display = 'none';
     const confirmed = document.getElementById('pay-confirmed');
     if (confirmed) confirmed.style.display = 'block';
+    // Save customer info now that they've had time to fill it in
+    upsertCustomer(calcTotal()).catch(() => {});
   } catch (err) {
     console.error('confirmPayment error:', err);
     if (btn) {

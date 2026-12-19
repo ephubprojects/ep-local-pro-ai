@@ -622,6 +622,33 @@ html, body {
 }
 .pay-btn-copy:hover .pay-copy-hint { color: var(--indigo, #4f46e5); }
 
+/* ── Customer info inside payment card ──────────────────── */
+.pay-cust-info { text-align: left; }
+
+.pay-info-input {
+  display: block;
+  width: 100%;
+  padding: 10px 13px;
+  margin-bottom: 8px;
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--white);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.pay-info-input:focus { border-color: var(--indigo); }
+
+.pay-info-note {
+  font-size: 0.72rem;
+  color: var(--muted, #64748b);
+  margin: 2px 0 0;
+}
+
 /* ── Confirm payment button ─────────────────────────────── */
 .pay-confirm-wrap {
   margin-top: 24px;
