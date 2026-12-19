@@ -39,6 +39,7 @@ let cart           = [];   // [{ itemId, name, price, qty, emoji }]
 let orderType      = 'pickup';
 let currentSession = null;
 let orderId        = null;
+let orderNumber    = null;
 
 // ── DOM refs ─────────────────────────────────────────────
 const $  = id => document.getElementById(id);
@@ -755,10 +756,13 @@ async function placeOrder() {
   $place_btn.textContent = 'Placing order…';
 
   try {
+    orderNumber = '#' + Date.now().toString(36).toUpperCase();
+
     const orderDoc = {
-      businessId: bizData.id,
+      businessId:  bizData.id,
       slug:        bizData.slug || '',
       categoryId:  bizData.categoryId   || null,
+      orderNumber,
       items:       cart,
       total:       calcTotal(),
       orderType,
@@ -800,8 +804,7 @@ async function placeOrder() {
 
 // ── Payment section ───────────────────────────────────────
 function showPaymentSection() {
-  const num = generateOrderNumber();
-  $order_num.textContent = num;
+  $order_num.textContent = orderNumber || generateOrderNumber();
 
   buildPaymentButtons();
 
