@@ -763,7 +763,7 @@ async function placeOrder() {
       total:       calcTotal(),
       orderType,
       notes:       $('order-notes').value.trim(),
-      status:      'new',
+      status:      'pending_payment',
       createdAt:   serverTimestamp(),
       isDemo:      bizData.isDemo || false
     };
@@ -807,6 +807,19 @@ function showPaymentSection() {
   $order_num.textContent = num;
 
   buildPaymentButtons();
+
+  const hasPayMethods = !!$pay_btns.querySelector('.pay-btn');
+  const confirmSub = document.querySelector('.confirm-sub');
+  if (confirmSub) {
+    confirmSub.textContent = hasPayMethods
+      ? 'Send your payment below, then tap the button to notify the kitchen.'
+      : 'Please pay at the counter. Tap the button below when you\'re ready.';
+  }
+  const confirmBtn = document.getElementById('confirm-pay-btn');
+  if (confirmBtn) {
+    confirmBtn.textContent = hasPayMethods ? '✅ I\'ve Sent Payment' : '✅ I\'m Ready — Notify Kitchen';
+    confirmBtn.style.display = 'block';
+  }
 
   $pay_sect.classList.add('visible');
   $main.classList.add('hidden');
@@ -936,6 +949,33 @@ function endCall() {
   }
   updateCallStatus('disconnected');
 }
+
+// ── Confirm payment → push order to kitchen ───────────────
+async function confirmPayment() {
+  if (!orderId) return;
+  const btn = document.getElementById('confirm-pay-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+
+  try {
+    await updateDoc(doc(db, 'orders', orderId), {
+      status: 'new',
+      paidAt: serverTimestamp(),
+    });
+    if (btn) btn.style.display = 'none';
+    const confirmed = document.getElementById('pay-confirmed');
+    if (confirmed) confirmed.style.display = 'block';
+  } catch (err) {
+    console.error('confirmPayment error:', err);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = $pay_btns.querySelector('.pay-btn')
+        ? '✅ I\'ve Sent Payment'
+        : '✅ I\'m Ready — Notify Kitchen';
+    }
+    orderToast('Could not confirm. Please try again.', 'error');
+  }
+}
+window._confirmPayment = confirmPayment;
 
 // ── Utilities ─────────────────────────────────────────────
 function generateOrderNumber() {

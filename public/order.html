@@ -128,6 +128,16 @@
 
       <p class="payment-label">Pay with</p>
       <div class="payment-buttons" id="payment-buttons"></div>
+
+      <div class="pay-confirm-wrap">
+        <button id="confirm-pay-btn" class="confirm-pay-btn" onclick="window._confirmPayment()">
+          ✅ I've Sent Payment
+        </button>
+        <div id="pay-confirmed" class="pay-confirmed-msg" style="display:none">
+          <div class="pay-confirmed-icon">🎉</div>
+          <p class="pay-confirmed-text">Your order is now in the kitchen queue!</p>
+        </div>
+      </div>
     </div>
   </div>
 
