@@ -520,8 +520,11 @@ RULES:
 
 // ── AI tool handlers ──────────────────────────────────────
 function handleAiPlacedOrder(params) {
-  if (!Array.isArray(params?.items)) return;
-  params.items.forEach(item => addToCartFromAI(item));
+  // Items may arrive inline OR already in cart via prior add_to_cart calls
+  if (Array.isArray(params?.items)) {
+    params.items.forEach(item => addToCartFromAI(item));
+  }
+  if (!cart.length) return;
   placeOrder();
 }
 
