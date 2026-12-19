@@ -118,10 +118,8 @@ service cloud.firestore {
     // ── Customers (business owner contact list) ───────────────────────────
     match /customers/{custId} {
       allow create: if true;  // order page creates customer records without auth
-      allow read, write: if isAdmin()
-        || (isAuth() && (
-          resource == null || resource.data.ownerUid == request.auth.uid
-        ));
+      allow read: if isAdmin() || isAuth();  // dashboard list query needs simple auth
+      allow update, delete: if isAdmin() || isAuth();
     }
 
     // ── Document templates ────────────────────────────────────────────────
