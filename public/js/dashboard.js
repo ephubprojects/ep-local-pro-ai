@@ -186,8 +186,7 @@ async function initDashboard() {
 
     // AI page button
     qs('#openAiPageBtn').onclick = () => {
-      if (bizSlug) window.open(`https://eplocalpro.com/${bizSlug}`, '_blank');
-      else showToast('No slug set for your business.', 'error');
+      window.open(`https://eplocalpro.com/ai/${bizSlug || bizId}`, '_blank');
     };
 
     // Walkie Talkie FAB — only when bizId available
@@ -1601,7 +1600,8 @@ async function loadAiSettings() {
     applyBgImageUI();
 
     // AI page URL
-    qs('#aiUrlDisplay').textContent = `https://eplocalpro.com/ai/${bizSlug || '—'}`;
+    const aiPageId = bizSlug || bizId;
+    qs('#aiUrlDisplay').textContent = `https://eplocalpro.com/ai/${aiPageId}`;
 
   } catch (err) {
     console.error('loadAiSettings error:', err);
@@ -1614,7 +1614,7 @@ async function loadAiSettings() {
   qs('#langES').onclick = () => { selectedLang = 'es'; updateLangToggle('es'); vpSetLang('es'); setAiTestLang('es'); };
 
   qs('#copyUrlBtn').onclick = () => {
-    const url = `https://eplocalpro.com/ai/${bizSlug}`;
+    const url = `https://eplocalpro.com/ai/${bizSlug || bizId}`;
     navigator.clipboard.writeText(url).then(() => {
       const btn = qs('#copyUrlBtn');
       btn.textContent = '✅ Copied!';

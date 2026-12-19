@@ -262,8 +262,20 @@ let sdkLoading = false;
       isDemo = true;
     }
 
-    if (snap.empty) return showNotConfigured();
-    biz = { id: snap.docs[0].id, ...snap.docs[0].data() };
+    if (snap.empty) {
+      // Last resort: treat slug as a Firestore document ID
+      isDemo = false;
+      try {
+        const docSnap = await getDoc(doc(db, 'businesses', slug));
+        if (docSnap.exists()) {
+          biz = { id: docSnap.id, ...docSnap.data() };
+        }
+      } catch {}
+    } else {
+      biz = { id: snap.docs[0].id, ...snap.docs[0].data() };
+    }
+
+    if (!biz) return showNotConfigured();
 
     // Demos: normalize bizName + pull global agent if no per-demo agentId
     if (isDemo) {
@@ -286,7 +298,7 @@ let sdkLoading = false;
     return showNotConfigured();
   }
 
-  if (!biz.agentId) return showNotConfigured();
+  if (!biz.agentId) biz.agentId = 'agent_2001m53k7x82fdeb6zygz5e9gwrt';
 
   // Apply background image
   if (biz.aiBgImage) {
