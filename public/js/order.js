@@ -601,42 +601,22 @@ async function upsertCustomer(orderTotal) {
   const name  = document.getElementById('customer-name')?.value.trim()  || '';
   const email = document.getElementById('customer-email')?.value.trim() || '';
   const phone = document.getElementById('customer-phone')?.value.trim() || '';
-  if (!email && !phone) return; // nothing to save
+  if (!name && !email && !phone) return;
 
   try {
-    // Check if customer already exists for this business
-    const field = email ? 'email' : 'phone';
-    const value = email || phone;
-    const snap  = await getDocs(query(
-      collection(db, 'customers'),
-      where('bizId', '==', bizData.id),
-      where(field, '==', value)
-    ));
-
-    if (!snap.empty) {
-      const ref = snap.docs[0].ref;
-      const existing = snap.docs[0].data();
-      await updateDoc(ref, {
-        name:        name || existing.name,
-        lastOrderAt: serverTimestamp(),
-        orderCount:  (existing.orderCount || 0) + 1,
-        totalSpent:  Math.round(((existing.totalSpent || 0) + orderTotal) * 100) / 100,
-      });
-    } else {
-      await addDoc(collection(db, 'customers'), {
-        bizId:        bizData.id,
-        bizName:      bizData.businessName || bizData.name || '',
-        name,
-        email,
-        phone,
-        orderCount:   1,
-        totalSpent:   orderTotal,
-        firstOrderAt: serverTimestamp(),
-        lastOrderAt:  serverTimestamp(),
-        createdAt:    serverTimestamp(),
-        unsubscribed: false,
-      });
-    }
+    await addDoc(collection(db, 'customers'), {
+      bizId:        bizData.id,
+      bizName:      bizData.businessName || bizData.name || '',
+      name,
+      email,
+      phone,
+      orderCount:   1,
+      totalSpent:   orderTotal,
+      firstOrderAt: serverTimestamp(),
+      lastOrderAt:  serverTimestamp(),
+      createdAt:    serverTimestamp(),
+      unsubscribed: false,
+    });
   } catch (e) { console.error('upsertCustomer error:', e); }
 }
 

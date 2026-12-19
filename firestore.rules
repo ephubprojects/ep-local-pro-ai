@@ -37,6 +37,11 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow create: if true;  // customers create orders
       allow read, update: if isAdmin() || isAuth();  // owners query by businessId
+      // Unauthenticated customer confirms payment: pending_payment → new
+      allow update: if resource.data.status == 'pending_payment'
+        && request.resource.data.status == 'new'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'paidAt']);
       allow delete: if isAdmin();
     }
 
@@ -112,6 +117,7 @@ service cloud.firestore {
 
     // ── Customers (business owner contact list) ───────────────────────────
     match /customers/{custId} {
+      allow create: if true;  // order page creates customer records without auth
       allow read, write: if isAdmin()
         || (isAuth() && (
           resource == null || resource.data.ownerUid == request.auth.uid
