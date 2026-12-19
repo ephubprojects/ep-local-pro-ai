@@ -7,7 +7,7 @@
 import { db } from '/js/firebase.js';
 import {
   collection, query, where, onSnapshot, doc, getDoc, updateDoc,
-  serverTimestamp, orderBy, getDocs
+  serverTimestamp, getDocs
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 // ── State ──────────────────────────────────────────────────
@@ -109,8 +109,7 @@ function subscribeToOrders() {
   const q = query(
     collection(db, 'orders'),
     where('businessId', '==', bizId),
-    where('status', 'in', ['new', 'confirmed', 'preparing', 'ready']),
-    orderBy('createdAt', 'asc')
+    where('status', 'in', ['new', 'confirmed', 'preparing', 'ready'])
   );
 
   unsubscribeOrders = onSnapshot(
@@ -139,10 +138,6 @@ function renderSnapshot(snap) {
   };
 
   // Clear columns
-  for (const colEl of Object.values(new Set(Object.values(colMap)))) {
-    colEl.innerHTML = '';
-  }
-  // Clear both unique column elements
   document.getElementById('orders-new').innerHTML       = '';
   document.getElementById('orders-preparing').innerHTML = '';
   document.getElementById('orders-ready').innerHTML     = '';
@@ -150,7 +145,16 @@ function renderSnapshot(snap) {
   const counts = { new: 0, preparing: 0, ready: 0 };
   const newlyArrived = [];
 
-  snap.forEach((docSnap) => {
+  // Sort oldest-first client-side (avoids composite index requirement)
+  const docs = [];
+  snap.forEach(d => docs.push(d));
+  docs.sort((a, b) => {
+    const ta = a.data().createdAt?.toMillis?.() ?? 0;
+    const tb = b.data().createdAt?.toMillis?.() ?? 0;
+    return ta - tb;
+  });
+
+  docs.forEach((docSnap) => {
     const id   = docSnap.id;
     const data = docSnap.data();
     const status = data.status || 'new';

@@ -220,7 +220,7 @@ async function startAiCall() {
       tts: { voiceId, modelId: 'eleven_turbo_v2_5' }
     },
     clientTools: {
-      place_order:   (params) => { handleAiPlacedOrder(params);  return 'Order placed successfully!'; },
+      place_order:   async (params) => { await handleAiPlacedOrder(params); return 'Order placed successfully!'; },
       save_booking:  (params) => { handleAiSaveBooking(params);  return 'Booking saved!'; },
       add_to_cart:   (params) => { addToCartFromAI(params);      return 'Added to cart!'; },
       capture_lead:  (params) => { handleAiCaptureLead(params);  return 'Lead captured!'; },
@@ -519,13 +519,13 @@ RULES:
 }
 
 // ── AI tool handlers ──────────────────────────────────────
-function handleAiPlacedOrder(params) {
+async function handleAiPlacedOrder(params) {
   // Items may arrive inline OR already in cart via prior add_to_cart calls
   if (Array.isArray(params?.items)) {
     params.items.forEach(item => addToCartFromAI(item));
   }
   if (!cart.length) return;
-  placeOrder();
+  await placeOrder();
 }
 
 async function handleAiSaveBooking(params) {
