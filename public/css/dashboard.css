@@ -1529,6 +1529,78 @@
   text-decoration: underline;
 }
 
+/* ── Payment Options ──────────────────────────────────────── */
+.pay-opts-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pay-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.pay-opt-label {
+  width: 130px;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pay-opt-icon { font-size: 1rem; }
+
+.pay-opt-input {
+  flex: 1;
+  font-size: 0.82rem;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e293b;
+  outline: none;
+  transition: border-color .15s;
+}
+.pay-opt-input:focus { border-color: #6366f1; box-shadow: 0 0 0 2px #e0e7ff; }
+
+.pay-toggle {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1.5px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.pay-toggle:hover { background: #e2e8f0; }
+.pay-toggle.pay-toggle-on {
+  background: #16a34a;
+  color: #fff;
+  border-color: #16a34a;
+}
+.pay-toggle.pay-toggle-on:hover { background: #15803d; }
+
+@media (max-width: 600px) {
+  .pay-opt-row   { flex-wrap: wrap; }
+  .pay-opt-label { width: 100%; }
+  .pay-opt-input { width: 100%; }
+  .pay-toggle    { width: 100%; text-align: center; }
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

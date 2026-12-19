@@ -1071,6 +1071,39 @@
             <div class="form-hint">The AI will reference these when customers ask about your hours.</div>
           </div>
 
+          <!-- ── Payment Options ── -->
+          <div class="form-group">
+            <label>💳 Payment Options</label>
+            <div class="pay-opts-grid">
+
+              <div class="pay-opt-row">
+                <div class="pay-opt-label"><span class="pay-opt-icon">🏦</span> Zelle</div>
+                <input type="text" id="payZelleHandle" class="pay-opt-input" placeholder="Phone or email (e.g. 555-123-4567)" />
+                <button class="pay-toggle" id="payZelleToggle" data-pay-toggle="zelle">Disabled</button>
+              </div>
+
+              <div class="pay-opt-row">
+                <div class="pay-opt-label"><span class="pay-opt-icon">💚</span> Cash App</div>
+                <input type="text" id="payCashappHandle" class="pay-opt-input" placeholder="$YourCashtag" />
+                <button class="pay-toggle" id="payCashappToggle" data-pay-toggle="cashapp">Disabled</button>
+              </div>
+
+              <div class="pay-opt-row">
+                <div class="pay-opt-label"><span class="pay-opt-icon">💙</span> Venmo</div>
+                <input type="text" id="payVenmoHandle" class="pay-opt-input" placeholder="@YourVenmoHandle" />
+                <button class="pay-toggle" id="payVenmoToggle" data-pay-toggle="venmo">Disabled</button>
+              </div>
+
+              <div class="pay-opt-row">
+                <div class="pay-opt-label"><span class="pay-opt-icon">💳</span> Pay with Card</div>
+                <input type="url" id="payCardUrl" class="pay-opt-input" placeholder="https://your-payment-link.com" />
+                <button class="pay-toggle" id="payCardToggle" data-pay-toggle="card">Disabled</button>
+              </div>
+
+            </div>
+            <div class="form-hint">The AI will tell customers how to pay when asked. Enable each method you accept.</div>
+          </div>
+
           <div>
             <button class="btn-primary" id="saveAiSettingsBtn">Save AI Settings</button>
           </div>

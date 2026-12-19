@@ -1561,6 +1561,15 @@ let aitwSdkLoaded = false;
 let selectedWidgetTheme = 'cyan';
 let widgetImgUrl  = '';
 let aiBgImageUrl  = '';
+let paymentState  = { zelle: { enabled: false }, cashapp: { enabled: false }, venmo: { enabled: false }, card: { enabled: false } };
+
+function _updatePayToggle(key) {
+  const btn = qs(`#pay${key.charAt(0).toUpperCase() + key.slice(1)}Toggle`);
+  if (!btn) return;
+  const on = paymentState[key]?.enabled;
+  btn.textContent = on ? '✓ Enabled' : 'Disabled';
+  btn.classList.toggle('pay-toggle-on', !!on);
+}
 
 async function loadAiSettings() {
   if (!bizId) return;
@@ -1603,12 +1612,32 @@ async function loadAiSettings() {
     const aiPageId = bizSlug || bizId;
     qs('#aiUrlDisplay').textContent = `https://eplocalpro.com/ai/${aiPageId}`;
 
+    // Payment options
+    const pay = data.payment || {};
+    ['zelle','cashapp','venmo','card'].forEach(key => {
+      paymentState[key] = { enabled: !!(pay[key]?.enabled) };
+      _updatePayToggle(key);
+    });
+    if (qs('#payZelleHandle'))   qs('#payZelleHandle').value   = pay.zelle?.handle   || '';
+    if (qs('#payCashappHandle')) qs('#payCashappHandle').value = pay.cashapp?.handle || '';
+    if (qs('#payVenmoHandle'))   qs('#payVenmoHandle').value   = pay.venmo?.handle   || '';
+    if (qs('#payCardUrl'))       qs('#payCardUrl').value       = pay.card?.url       || '';
+
   } catch (err) {
     console.error('loadAiSettings error:', err);
     showToast('Failed to load AI settings.', 'error');
   }
 
   qs('#saveAiSettingsBtn').onclick = saveAiSettings;
+
+  // Payment toggle buttons
+  document.querySelectorAll('[data-pay-toggle]').forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.payToggle;
+      paymentState[key].enabled = !paymentState[key].enabled;
+      _updatePayToggle(key);
+    };
+  });
 
   qs('#langEN').onclick = () => { selectedLang = 'en'; updateLangToggle('en'); vpSetLang('en'); setAiTestLang('en'); };
   qs('#langES').onclick = () => { selectedLang = 'es'; updateLangToggle('es'); vpSetLang('es'); setAiTestLang('es'); };
@@ -1879,7 +1908,13 @@ async function saveAiSettings() {
       widgetImgUrl: widgetImgUrl || null,
       aiBgImage:    aiBgImageUrl || null,
       greeting:     qs('#greetingInput').value.trim(),
-      hours:        qs('#hoursInput').value.trim()
+      hours:        qs('#hoursInput').value.trim(),
+      payment: {
+        zelle:   { enabled: paymentState.zelle.enabled,   handle: (qs('#payZelleHandle')?.value   || '').trim() },
+        cashapp: { enabled: paymentState.cashapp.enabled,  handle: (qs('#payCashappHandle')?.value || '').trim() },
+        venmo:   { enabled: paymentState.venmo.enabled,    handle: (qs('#payVenmoHandle')?.value   || '').trim() },
+        card:    { enabled: paymentState.card.enabled,     url:    (qs('#payCardUrl')?.value       || '').trim() },
+      },
     });
     showToast('AI settings saved!');
   } catch (err) {
