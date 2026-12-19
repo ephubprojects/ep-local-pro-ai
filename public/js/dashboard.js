@@ -6829,10 +6829,11 @@ window._loadCustomers = async function() {
     const snap = await getDocs(query(
       collection(db, 'customers'),
       where('bizId', '==', bizId),
-      orderBy('lastOrderAt', 'desc'),
       limit(500)
     ));
-    _allCustomers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _allCustomers = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.lastOrderAt?.toMillis?.() ?? 0) - (a.lastOrderAt?.toMillis?.() ?? 0));
     _custFiltered = _allCustomers;
     _custPage     = 0;
 
