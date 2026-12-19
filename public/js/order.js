@@ -783,27 +783,58 @@ function showPaymentSection() {
 }
 
 function buildPaymentButtons() {
-  const opts    = bizData.paymentOptions || {};
-  const total   = calcTotal().toFixed(2);
-  const buttons = [];
+  const pay   = bizData.payment || {};
+  const total = calcTotal().toFixed(2);
+  const items = [];
 
-  if (opts.stripe)  buttons.push({ label: '💳 Pay with Card', href: opts.stripe,  key: 'stripe'  });
-  if (opts.paypal)  buttons.push({ label: '🅿️ PayPal',         href: opts.paypal,  key: 'paypal'  });
-  if (opts.cashapp) buttons.push({ label: '💚 Cash App',       href: opts.cashapp, key: 'cashapp' });
-  if (opts.zelle)   buttons.push({ label: '⚡ Zelle',          href: opts.zelle,   key: 'zelle'   });
+  // Handle/copy-based methods (Zelle, CashApp, Venmo)
+  if (pay.zelle?.enabled && pay.zelle?.handle) {
+    items.push({ type: 'copy', label: '🏦 Zelle', value: pay.zelle.handle });
+  }
+  if (pay.cashapp?.enabled && pay.cashapp?.handle) {
+    items.push({ type: 'copy', label: '💚 Cash App', value: pay.cashapp.handle });
+  }
+  if (pay.venmo?.enabled && pay.venmo?.handle) {
+    items.push({ type: 'copy', label: '💙 Venmo', value: pay.venmo.handle });
+  }
+  // Link-based method (Card)
+  if (pay.card?.enabled && pay.card?.url) {
+    items.push({ type: 'link', label: '💳 Pay with Card', value: pay.card.url });
+  }
 
-  if (!buttons.length) {
+  if (!items.length) {
     $pay_btns.innerHTML =
       '<p style="color:var(--muted);font-size:var(--text-sm)">Please pay at the counter or as directed. Thank you!</p>';
     return;
   }
 
-  $pay_btns.innerHTML = buttons.map(b => `
-    <a class="pay-btn" href="${escHtml(b.href)}" target="_blank" rel="noopener" aria-label="${escHtml(b.label)} — $${total}">
+  $pay_btns.innerHTML = items.map((b, i) => {
+    if (b.type === 'link') {
+      return `<a class="pay-btn" href="${escHtml(b.value)}" target="_blank" rel="noopener">
+        <span class="pay-label">${escHtml(b.label)}</span>
+        <span class="pay-amount">$${total}</span>
+      </a>`;
+    }
+    return `<button class="pay-btn pay-btn-copy" data-copy-idx="${i}" onclick="window._copyPayHandle(${i})">
       <span class="pay-label">${escHtml(b.label)}</span>
-      <span class="pay-amount">$${total}</span>
-    </a>
-  `).join('');
+      <span class="pay-handle">${escHtml(b.value)}</span>
+      <span class="pay-copy-hint">Tap to copy</span>
+    </button>`;
+  }).join('');
+
+  // Attach copy handlers
+  window._payItems = items;
+  window._copyPayHandle = function(idx) {
+    const item = window._payItems[idx];
+    if (!item) return;
+    navigator.clipboard.writeText(item.value).then(() => {
+      const btn = $pay_btns.querySelector(`[data-copy-idx="${idx}"]`);
+      if (btn) {
+        const hint = btn.querySelector('.pay-copy-hint');
+        if (hint) { hint.textContent = '✓ Copied!'; setTimeout(() => { hint.textContent = 'Tap to copy'; }, 2500); }
+      }
+    }).catch(() => {});
+  };
 }
 
 // ── Call status + transcript ──────────────────────────────

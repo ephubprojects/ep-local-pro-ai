@@ -594,6 +594,34 @@ html, body {
   color: var(--indigo);
 }
 
+/* Copy-style payment buttons (Zelle, Cash App, Venmo) */
+.pay-btn-copy {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: pointer;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
+.pay-btn-copy .pay-label {
+  font-size: var(--text-base, 1rem);
+  font-weight: 700;
+  color: #1e293b;
+}
+.pay-btn-copy .pay-handle {
+  font-size: var(--text-lg, 1.1rem);
+  font-weight: 800;
+  color: var(--indigo, #4f46e5);
+  letter-spacing: 0.01em;
+}
+.pay-btn-copy .pay-copy-hint {
+  font-size: 0.72rem;
+  color: var(--muted, #64748b);
+  margin-top: 2px;
+}
+.pay-btn-copy:hover .pay-copy-hint { color: var(--indigo, #4f46e5); }
+
 /* ── 7. Loading skeleton ────────────────────────────────── */
 #loading-skeleton {
   padding: 20px 16px;
