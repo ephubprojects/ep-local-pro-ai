@@ -20,6 +20,19 @@ import {
 
 const PLATFORM_AGENT_ID = 'agent_2001m53k7x82fdeb6zygz5e9gwrt'; // EP HUB AI Voice Assistant
 
+// ── Lightweight toast ────────────────────────────────────
+function orderToast(msg, type = 'info') {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+    padding:10px 18px;border-radius:20px;font-size:0.82rem;font-weight:600;
+    color:#fff;z-index:9999;pointer-events:none;white-space:nowrap;
+    background:${type === 'error' ? '#dc2626' : type === 'success' ? '#16a34a' : '#334155'};
+    box-shadow:0 4px 16px rgba(0,0,0,.25);`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
 // ── State ────────────────────────────────────────────────
 let bizData        = null;
 let cart           = [];   // [{ itemId, name, price, qty, emoji }]
@@ -220,10 +233,26 @@ async function startAiCall() {
       tts: { voiceId, modelId: 'eleven_turbo_v2_5' }
     },
     clientTools: {
-      place_order:   async (params) => { await handleAiPlacedOrder(params); return 'Order placed successfully!'; },
-      save_booking:  (params) => { handleAiSaveBooking(params);  return 'Booking saved!'; },
-      add_to_cart:   (params) => { addToCartFromAI(params);      return 'Added to cart!'; },
-      capture_lead:  (params) => { handleAiCaptureLead(params);  return 'Lead captured!'; },
+      place_order: async (params) => {
+        orderToast('📋 Placing order…');
+        await handleAiPlacedOrder(params);
+        return 'Order placed successfully!';
+      },
+      save_booking: (params) => {
+        orderToast('📅 Saving booking…');
+        handleAiSaveBooking(params);
+        return 'Booking saved!';
+      },
+      add_to_cart: (params) => {
+        orderToast(`🛒 Added: ${params?.name || 'item'}`);
+        addToCartFromAI(params);
+        return 'Added to cart!';
+      },
+      capture_lead: (params) => {
+        orderToast('📌 Saving contact…');
+        handleAiCaptureLead(params);
+        return 'Lead captured!';
+      },
     },
     onMessage:      (msg)    => appendTranscript(msg.role, msg.message),
     onStatusChange: (s) => updateCallStatus(typeof s === 'object' && s !== null ? (s.status || s.reason || '') : s),
@@ -741,6 +770,7 @@ async function placeOrder() {
 
     const ref = await addDoc(collection(db, 'orders'), orderDoc);
     orderId = ref.id;
+    orderToast('✓ Order sent to kitchen!', 'success');
 
     // Save / upsert customer record for promotional use
     upsertCustomer(calcTotal()).catch(() => {});
@@ -761,6 +791,7 @@ async function placeOrder() {
     }
   } catch (err) {
     console.error('Failed to place order:', err);
+    orderToast('❌ Order failed: ' + (err?.message || 'unknown error'), 'error');
     $place_btn.disabled = false;
     $place_btn.textContent = 'Place Order →';
     return;
