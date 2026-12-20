@@ -21,22 +21,24 @@ exports.handler = async (event) => {
     };
   }
 
+  // Lambda already URL-decodes query parameters once; use url directly so that
+  // Firebase Storage's %2F path separators are not decoded a second time (which
+  // would produce literal "/" and cause Firebase to return 400/404).
   const url = event.queryStringParameters?.url;
   if (!url) {
     return { statusCode: 400, body: 'Missing url parameter' };
   }
 
   // Security: only proxy Firebase Storage URLs for this project
-  const decoded = decodeURIComponent(url);
   if (
-    !decoded.startsWith('https://firebasestorage.googleapis.com/') ||
-    !decoded.includes('ep-local-pro-ai')
+    !url.startsWith('https://firebasestorage.googleapis.com/') ||
+    !url.includes('ep-local-pro-ai')
   ) {
     return { statusCode: 403, body: 'Forbidden' };
   }
 
   try {
-    const resp = await fetch(decoded);
+    const resp = await fetch(url);
     if (!resp.ok) {
       return { statusCode: resp.status, body: 'Upstream error' };
     }
