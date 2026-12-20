@@ -46,6 +46,18 @@ let _resolveRxAudio = null;
 let pttHeld       = false;
 let micRequesting = false;
 
+// Screen wake lock — prevents iOS from dimming/locking the screen mid-recording,
+// which throttles the MediaRecorder and causes cut-off audio.
+let _wakeLock = null;
+async function _acquireWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try { _wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+}
+function _releaseWakeLock() {
+  _wakeLock?.release().catch(() => {});
+  _wakeLock = null;
+}
+
 // Persistent <audio> element for URL-based playback.
 // MUST be pre-unlocked by a silent play() inside onActivate (a real user gesture)
 // so iOS Safari allows async play() calls on it later.
@@ -645,11 +657,12 @@ function wirePtt() {
         requestNotifPermission();
         subscribePush();
 
-        $pttBtn.addEventListener('mousedown',  startRec, { passive: false });
-        $pttBtn.addEventListener('touchstart', startRec, { passive: false });
-        $pttBtn.addEventListener('mouseup',    stopRec,  { passive: false });
-        $pttBtn.addEventListener('touchend',   stopRec,  { passive: false });
-        $pttBtn.addEventListener('mouseleave', stopRec,  { passive: false });
+        $pttBtn.addEventListener('mousedown',   startRec, { passive: false });
+        $pttBtn.addEventListener('touchstart',  startRec, { passive: false });
+        $pttBtn.addEventListener('mouseup',     stopRec,  { passive: false });
+        $pttBtn.addEventListener('touchend',    stopRec,  { passive: false });
+        $pttBtn.addEventListener('touchcancel', stopRec,  { passive: false });
+        $pttBtn.addEventListener('mouseleave',  stopRec,  { passive: false });
       })
       .catch(() => {
         $pttBtn.classList.add('wt-ptt-activate');
@@ -666,14 +679,13 @@ function startRec(e) {
   e.preventDefault();
   if (isRecording || micRequesting || !mediaStream) return;
   pttHeld = true;
-  micRequesting = true;
 
   // PTT press is a user gesture — resume AudioContext so incoming audio
   // is not silently dropped if iOS auto-suspended it during inactivity.
   try { getRxAudioCtx().resume().catch(() => {}); } catch (_) {}
 
-  // Stop active playback before requesting mic. Fully abandoning $chRxAudio
-  // (src='', load()) signals iOS to release Playback so getUserMedia gets a live mic.
+  // Stop active playback. Fully abandoning $chRxAudio (src='', load()) signals
+  // iOS to exit Playback audio session so the mic can capture cleanly.
   if (_resolveRxAudio) {
     const res = _resolveRxAudio;
     _resolveRxAudio = null;
@@ -682,6 +694,17 @@ function startRec(e) {
     res();
   }
 
+  // On iOS Safari, calling getUserMedia on every PTT press reinitialises the
+  // audio session (1-3 s latency) and silently drops the first chunk of audio,
+  // making recordings appear cut off. Reuse the existing stream as long as its
+  // tracks are still live; only request a new stream when they have actually ended.
+  const tracks = mediaStream.getAudioTracks();
+  if (tracks.length && tracks.every(t => t.readyState === 'live')) {
+    beginRecording();
+    return;
+  }
+
+  micRequesting = true;
   navigator.mediaDevices.getUserMedia({ audio: true, video: false })
     .then(stream => {
       micRequesting = false;
@@ -711,6 +734,7 @@ function beginRecording() {
   audioChunks = [];
   $pttBtn.classList.add('recording');
   $pttHint.textContent = '🔴 Recording… release to send';
+  _acquireWakeLock();
 
   const mimeType = getSupportedMimeType();
   try {
@@ -736,6 +760,7 @@ function stopRec(e) {
 }
 
 async function onRecordingStop() {
+  _releaseWakeLock();
   recorder = null;
   if (!audioChunks.length) {
     $pttHint.textContent = '⚠️ No audio — hold button and speak, then release';
