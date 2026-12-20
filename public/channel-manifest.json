@@ -7,5 +7,19 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0d0d1a",
-  "theme_color": "#0d0d1a"
+  "theme_color": "#0d0d1a",
+  "icons": [
+    {
+      "src": "/assets/ep-hub-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/ep-hub-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
