@@ -26,6 +26,7 @@ let identity = null;
 const playedSet    = new Set();
 let heartbeat      = null;
 const PAGE_LOAD_MS = Date.now();
+let channelName    = 'EP HUB Channel';  // set after Firestore load
 
 // MediaRecorder
 let mediaStream = null;
@@ -92,6 +93,43 @@ function _stopCtxKeepalive() {
   _ctxKeepaliveTimer = null;
 }
 
+// Convert a decoded AudioBuffer to a WAV Blob so it can be played via the
+// <audio> element, which survives iOS screen lock (AudioBufferSourceNode does not).
+function audioBufferToWav(abuf) {
+  const numCh = abuf.numberOfChannels;
+  const sr    = abuf.sampleRate;
+  const len   = abuf.length * numCh * 2;          // 16-bit PCM
+  const ab    = new ArrayBuffer(44 + len);
+  const dv    = new DataView(ab);
+  const ws    = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); dv.setUint32(4, 36 + len, true); ws(8, 'WAVE');
+  ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+  dv.setUint16(22, numCh, true); dv.setUint32(24, sr, true);
+  dv.setUint32(28, sr * numCh * 2, true); dv.setUint16(32, numCh * 2, true);
+  dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, len, true);
+  const ch = Array.from({ length: numCh }, (_, i) => abuf.getChannelData(i));
+  let off = 44;
+  for (let i = 0; i < abuf.length; i++) {
+    for (let c = 0; c < numCh; c++) {
+      const s = Math.max(-1, Math.min(1, ch[c][i]));
+      dv.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
+    }
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+
+// Update the iOS/Android lock-screen media card while a voice is playing.
+function _updateMediaSession(fromName) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title:  channelName,
+      artist: fromName || 'EP HUB Channel',
+    });
+    navigator.mediaSession.playbackState = 'playing';
+  } catch (_) {}
+}
+
 // Persistent <audio> element for URL-based playback.
 // MUST be pre-unlocked by a silent play() inside onActivate (a real user gesture)
 // so iOS Safari allows async play() calls on it later.
@@ -102,10 +140,22 @@ const $chRxAudio = (() => {
   return el;
 })();
 
-// AudioContext — unlocked in onActivate alongside $chRxAudio.
-// Its presence keeps iOS in PlayAndRecord mode so the mic is never blocked.
+// Silent-looping <audio> element — started on Activate, keeps an iOS media
+// session alive between messages so background $chRxAudio.play() calls succeed
+// without requiring a fresh user gesture.
+const $silentAudio = (() => {
+  const el = document.createElement('audio');
+  el.loop   = true;
+  el.volume = 0.001;   // near-zero but non-zero — iOS ignores true-silent sessions
+  el.src    = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+  document.body.appendChild(el);
+  return el;
+})();
+
+// AudioContext — still used for decodeAudioData (works in suspended state).
 let rxAudioCtx    = null;
-let rxAudioSource = null;
+let rxAudioSource = null;   // kept for stopRxAudio compatibility; not used for playback
+let _currentBlobUrl = null; // WAV blob URL in flight; revoked after playback
 
 // Unlock audio on the very first page interaction (touchstart or click).
 // This covers members who only want to listen and never press the PTT "Activate"
@@ -135,12 +185,12 @@ function getRxAudioCtx() {
 
 function stopRxAudio() {
   if (rxAudioSource) { try { rxAudioSource.stop(); } catch (_) {} rxAudioSource = null; }
-  // Fully abandon $chRxAudio so iOS exits Playback mode
   $chRxAudio.pause();
   $chRxAudio.onended = null;
   $chRxAudio.onerror = null;
   $chRxAudio.src  = '';
   $chRxAudio.load();
+  if (_currentBlobUrl) { URL.revokeObjectURL(_currentBlobUrl); _currentBlobUrl = null; }
 }
 
 // Push notifications
@@ -228,7 +278,7 @@ async function init() {
       return showError('Invalid Link', 'Channel not found. Ask your organizer for a new link.');
     }
     const channelData = channelSnap.data();
-    const channelName = channelData.name || 'EP HUB Channel';
+    channelName = channelData.name || 'EP HUB Channel';
 
     if (orgToken) {
       // ── ORGANIZER MODE ───────────────────────────────────────
@@ -585,93 +635,74 @@ async function drainAudioQueue() {
   // Resume AudioContext in its own try-catch — if this throws (iOS, no user gesture)
   // we must NOT let the outer catch discard the queue item. After the resume attempt,
   // ctxReady tells us which playback path to use.
+  // decodeAudioData works in any AudioContext state (it is an offline operation).
+  // We play back via <audio> + WAV blob — the <audio> element is kept alive by iOS
+  // even when the screen locks, unlike AudioBufferSourceNode which is killed.
   const ctx = getRxAudioCtx();
-  if (ctx.state === 'suspended') try { await ctx.resume(); } catch (_) {}
-  const ctxReady = ctx.state === 'running';
+
+  // Helper: set $chRxAudio to a blob/URL and await playback.
+  async function playViaAudioEl(src, maxMs) {
+    $chRxAudio.onended = null;
+    $chRxAudio.onerror = null;
+    $chRxAudio.src = src;
+    _updateMediaSession(fromName);
+    return new Promise(resolve => {
+      const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, maxMs);
+      _resolveRxAudio = resolve;
+      $chRxAudio.onended = () => {
+        if (!_resolveRxAudio) return;
+        _resolveRxAudio = null; clearTimeout(timeout); resolve();
+      };
+      $chRxAudio.onerror = () => {
+        const code = $chRxAudio.error?.code ?? 0;
+        if (code === 1) return; // MEDIA_ERR_ABORTED — stopRxAudio() cleared src intentionally
+        clearTimeout(timeout); _resolveRxAudio = null; resolve();
+      };
+      $chRxAudio.play().catch(() => { clearTimeout(timeout); _resolveRxAudio = null; resolve(); });
+    });
+  }
 
   try {
     if (b64Data?.b64) {
-      // Base64 path — only viable when AudioContext is running.
-      if (!ctxReady) throw new Error('ctx suspended — b64 cannot play');
       const bytes = Uint8Array.from(atob(b64Data.b64), c => c.charCodeAt(0));
       const buf   = await ctx.decodeAudioData(bytes.buffer);
-
-      await new Promise(resolve => {
-        const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, 25_000);
-        _resolveRxAudio = resolve;
-        rxAudioSource = ctx.createBufferSource();
-        rxAudioSource.buffer = buf;
-        rxAudioSource.connect(ctx.destination);
-        rxAudioSource.onended = () => {
-          if (!_resolveRxAudio) return;
-          _resolveRxAudio = null; clearTimeout(timeout); rxAudioSource = null; resolve();
-        };
-        // Resume right before start — iOS may have suspended ctx while decoding.
-        if (ctx.state !== 'running') ctx.resume().catch(() => {});
-        rxAudioSource.start();
-      });
+      const blob  = audioBufferToWav(buf);
+      _currentBlobUrl = URL.createObjectURL(blob);
+      await playViaAudioEl(_currentBlobUrl, 25_000);
 
     } else if (audioUrl) {
-      // Try proxy → fetch → decodeAudioData first (only when AudioContext is running).
-      // The proxy fetches from Firebase Storage server-side (no CORS) and returns
-      // the full file. decodeAudioData reads actual audio data, so Chrome-recorded
-      // WebM blobs with missing duration metadata play completely instead of cutting off.
-      // If the AudioContext is suspended, skip straight to the <audio> fallback.
+      // Primary: proxy → decodeAudioData → WAV blob → <audio>.
+      // decodeAudioData fixes WebM missing-duration metadata AND converts any
+      // format to PCM WAV so iOS <audio> can play it in the background/locked screen.
       let decoded = false;
-      if (ctxReady) {
-        try {
-          const proxyUrl = `/.netlify/functions/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
-          const resp = await fetch(proxyUrl);
-          if (resp.ok) {
-            const ab  = await resp.arrayBuffer();
-            const buf = await ctx.decodeAudioData(ab);
-
-            await new Promise(resolve => {
-              const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, 60_000);
-              _resolveRxAudio = resolve;
-              rxAudioSource = ctx.createBufferSource();
-              rxAudioSource.buffer = buf;
-              rxAudioSource.connect(ctx.destination);
-              rxAudioSource.onended = () => {
-                if (!_resolveRxAudio) return;
-                _resolveRxAudio = null; clearTimeout(timeout); rxAudioSource = null; resolve();
-              };
-              // Resume right before start — iOS may have suspended ctx during the fetch.
-              if (ctx.state !== 'running') ctx.resume().catch(() => {});
-              rxAudioSource.start();
-            });
-            decoded = true;
-          }
-        } catch (_) { /* fall through to <audio> */ }
-      }
+      try {
+        const proxyUrl = `/.netlify/functions/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
+        const resp = await fetch(proxyUrl);
+        if (resp.ok) {
+          const ab   = await resp.arrayBuffer();
+          const buf  = await ctx.decodeAudioData(ab);
+          const blob = audioBufferToWav(buf);
+          _currentBlobUrl = URL.createObjectURL(blob);
+          await playViaAudioEl(_currentBlobUrl, 60_000);
+          decoded = true;
+        }
+      } catch (_) { /* fall through to direct <audio> */ }
 
       if (!decoded) {
-        // Fallback: stream directly via pre-unlocked <audio> element.
-        $chRxAudio.onended = null;
-        $chRxAudio.onerror = null;
-        $chRxAudio.src = audioUrl;
-
-        await new Promise(resolve => {
-          const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, 60_000);
-          _resolveRxAudio = resolve;
-          $chRxAudio.onended = () => {
-            if (!_resolveRxAudio) return;
-            _resolveRxAudio = null; clearTimeout(timeout); resolve();
-          };
-          $chRxAudio.onerror = () => {
-            const code = $chRxAudio.error?.code ?? 0;
-            if (code === 1) return;
-            clearTimeout(timeout); _resolveRxAudio = null; resolve();
-          };
-          $chRxAudio.play().catch(() => { clearTimeout(timeout); _resolveRxAudio = null; resolve(); });
-        });
+        // Fallback: stream Firebase URL directly. Works for MP4/AAC on iOS;
+        // may cut off for WebM if proxy was unreachable.
+        await playViaAudioEl(audioUrl, 60_000);
       }
     }
   } catch (err) {
     console.error('[CH] playback error:', err);
   } finally {
     _resolveRxAudio = null;
+    if (_currentBlobUrl) { URL.revokeObjectURL(_currentBlobUrl); _currentBlobUrl = null; }
     stopRxAudio();
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
+    }
     $audioInd?.classList.add('hidden');
     drainAudioQueue();
   }
@@ -702,6 +733,9 @@ function wirePtt() {
       $chRxAudio.play().catch(() => {});
     } catch (_) {}
     try { getRxAudioCtx().resume().catch(() => {}); } catch (_) {}
+    // Start silent loop to establish a persistent iOS media session so that
+    // $chRxAudio.play() is allowed even when the screen is locked.
+    $silentAudio.play().catch(() => {});
 
     navigator.mediaDevices.getUserMedia({ audio: true, video: false })
       .then(stream => {
@@ -1505,7 +1539,9 @@ document.addEventListener('visibilitychange', () => {
       identity?.from === 'org' ? markOrgOnline : markMemberOnline,
       30_000
     );
-    // Re-activate both audio systems after returning from background
+    // Re-activate all audio systems after returning from background.
+    // $silentAudio keeps the iOS media session alive so queued messages can play.
+    $silentAudio.play().catch(() => {});
     $chRxAudio.play().catch(() => {});
     if (rxAudioCtx && rxAudioCtx.state === 'suspended') rxAudioCtx.resume().catch(() => {});
     // Refresh push subscription so it stays valid after a long background period
