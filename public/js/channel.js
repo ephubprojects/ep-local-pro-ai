@@ -58,6 +58,40 @@ function _releaseWakeLock() {
   _wakeLock = null;
 }
 
+// Separate wake lock for playback — iOS suspends the AudioContext when the screen
+// dims, firing onended early and cutting voices off mid-sentence.
+let _rxWakeLock = null;
+async function _acquireRxWakeLock() {
+  if (_rxWakeLock || !('wakeLock' in navigator)) return;
+  try { _rxWakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+}
+function _releaseRxWakeLock() {
+  _rxWakeLock?.release().catch(() => {});
+  _rxWakeLock = null;
+}
+
+// AudioContext keepalive — plays a 1-sample silent buffer every 15 s while the
+// queue is draining. iOS treats the context as idle and suspends it otherwise.
+let _ctxKeepaliveTimer = null;
+function _startCtxKeepalive() {
+  if (_ctxKeepaliveTimer) return;
+  _ctxKeepaliveTimer = setInterval(() => {
+    if (!audioPlaying) return;
+    const ctx = getRxAudioCtx();
+    if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); return; }
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+  }, 15_000);
+}
+function _stopCtxKeepalive() {
+  clearInterval(_ctxKeepaliveTimer);
+  _ctxKeepaliveTimer = null;
+}
+
 // Persistent <audio> element for URL-based playback.
 // MUST be pre-unlocked by a silent play() inside onActivate (a real user gesture)
 // so iOS Safari allows async play() calls on it later.
@@ -89,6 +123,12 @@ document.addEventListener('click',      _tryUnlockAudio, { once: true, passive: 
 function getRxAudioCtx() {
   if (!rxAudioCtx || rxAudioCtx.state === 'closed') {
     rxAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // Auto-resume if iOS suspends the context while audio is queued or playing.
+    rxAudioCtx.onstatechange = () => {
+      if (rxAudioCtx.state === 'suspended' && (audioPlaying || isRecording)) {
+        rxAudioCtx.resume().catch(() => {});
+      }
+    };
   }
   return rxAudioCtx;
 }
@@ -526,8 +566,17 @@ function enqueueAudio(fromName, audioUrl, b64Data) {
 }
 
 async function drainAudioQueue() {
-  if (isRecording || !audioQueue.length) { audioPlaying = false; return; }
-  audioPlaying = true;
+  if (isRecording || !audioQueue.length) {
+    audioPlaying = false;
+    _releaseRxWakeLock();
+    _stopCtxKeepalive();
+    return;
+  }
+  if (!audioPlaying) {
+    audioPlaying = true;
+    _acquireRxWakeLock();
+    _startCtxKeepalive();
+  }
   const { fromName, audioUrl, b64Data } = audioQueue.shift();
 
   if ($audioFrom) $audioFrom.textContent = fromName;
@@ -557,6 +606,8 @@ async function drainAudioQueue() {
           if (!_resolveRxAudio) return;
           _resolveRxAudio = null; clearTimeout(timeout); rxAudioSource = null; resolve();
         };
+        // Resume right before start — iOS may have suspended ctx while decoding.
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
         rxAudioSource.start();
       });
 
@@ -585,6 +636,8 @@ async function drainAudioQueue() {
                 if (!_resolveRxAudio) return;
                 _resolveRxAudio = null; clearTimeout(timeout); rxAudioSource = null; resolve();
               };
+              // Resume right before start — iOS may have suspended ctx during the fetch.
+              if (ctx.state !== 'running') ctx.resume().catch(() => {});
               rxAudioSource.start();
             });
             decoded = true;
