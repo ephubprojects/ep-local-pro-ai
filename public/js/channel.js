@@ -93,31 +93,6 @@ function _stopCtxKeepalive() {
   _ctxKeepaliveTimer = null;
 }
 
-// Convert a decoded AudioBuffer to a WAV Blob so it can be played via the
-// <audio> element, which survives iOS screen lock (AudioBufferSourceNode does not).
-function audioBufferToWav(abuf) {
-  const numCh = abuf.numberOfChannels;
-  const sr    = abuf.sampleRate;
-  const len   = abuf.length * numCh * 2;          // 16-bit PCM
-  const ab    = new ArrayBuffer(44 + len);
-  const dv    = new DataView(ab);
-  const ws    = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
-  ws(0, 'RIFF'); dv.setUint32(4, 36 + len, true); ws(8, 'WAVE');
-  ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
-  dv.setUint16(22, numCh, true); dv.setUint32(24, sr, true);
-  dv.setUint32(28, sr * numCh * 2, true); dv.setUint16(32, numCh * 2, true);
-  dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, len, true);
-  const ch = Array.from({ length: numCh }, (_, i) => abuf.getChannelData(i));
-  let off = 44;
-  for (let i = 0; i < abuf.length; i++) {
-    for (let c = 0; c < numCh; c++) {
-      const s = Math.max(-1, Math.min(1, ch[c][i]));
-      dv.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
-    }
-  }
-  return new Blob([ab], { type: 'audio/wav' });
-}
-
 // Update the iOS/Android lock-screen media card while a voice is playing.
 function _updateMediaSession(fromName) {
   if (!('mediaSession' in navigator)) return;
@@ -136,18 +111,6 @@ function _updateMediaSession(fromName) {
 const $chRxAudio = (() => {
   const el = document.createElement('audio');
   el.preload = 'none';
-  document.body.appendChild(el);
-  return el;
-})();
-
-// Silent-looping <audio> element — started on Activate, keeps an iOS media
-// session alive between messages so background $chRxAudio.play() calls succeed
-// without requiring a fresh user gesture.
-const $silentAudio = (() => {
-  const el = document.createElement('audio');
-  el.loop   = true;
-  el.volume = 0.001;   // near-zero but non-zero — iOS ignores true-silent sessions
-  el.src    = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
   document.body.appendChild(el);
   return el;
 })();
@@ -632,12 +595,6 @@ async function drainAudioQueue() {
   if ($audioFrom) $audioFrom.textContent = fromName;
   $audioInd?.classList.remove('hidden');
 
-  // Resume AudioContext in its own try-catch — if this throws (iOS, no user gesture)
-  // we must NOT let the outer catch discard the queue item. After the resume attempt,
-  // ctxReady tells us which playback path to use.
-  // Try to resume the AudioContext. ctxReady = true → AudioBufferSourceNode (desktop +
-  // iOS foreground). ctxReady = false (screen locked, ctx suspended) → WAV blob via
-  // <audio> element, which iOS keeps alive even when the screen is off.
   const ctx = getRxAudioCtx();
   if (ctx.state === 'suspended') try { await ctx.resume(); } catch (_) {}
   const ctxReady = ctx.state === 'running';
@@ -697,7 +654,6 @@ async function drainAudioQueue() {
 
           _updateMediaSession(fromName);
           if (ctxReady) {
-            // Foreground path — AudioBufferSourceNode.
             await new Promise(resolve => {
               const timeout = setTimeout(() => { _resolveRxAudio = null; resolve(); }, 60_000);
               _resolveRxAudio = resolve;
@@ -711,13 +667,8 @@ async function drainAudioQueue() {
               if (ctx.state !== 'running') ctx.resume().catch(() => {});
               rxAudioSource.start();
             });
-          } else {
-            // Background / screen-locked path — WAV blob via <audio>.
-            const wavBlob = audioBufferToWav(buf);
-            _currentBlobUrl = URL.createObjectURL(wavBlob);
-            await playViaAudioEl(_currentBlobUrl, 60_000);
+            decoded = true;
           }
-          decoded = true;
         }
       } catch (_) { /* fall through to direct <audio> */ }
 
@@ -766,9 +717,6 @@ function wirePtt() {
       $chRxAudio.play().catch(() => {});
     } catch (_) {}
     try { getRxAudioCtx().resume().catch(() => {}); } catch (_) {}
-    // Start silent loop to establish a persistent iOS media session so that
-    // $chRxAudio.play() is allowed even when the screen is locked.
-    $silentAudio.play().catch(() => {});
 
     navigator.mediaDevices.getUserMedia({ audio: true, video: false })
       .then(stream => {
@@ -1572,9 +1520,6 @@ document.addEventListener('visibilitychange', () => {
       identity?.from === 'org' ? markOrgOnline : markMemberOnline,
       30_000
     );
-    // Re-activate all audio systems after returning from background.
-    // $silentAudio keeps the iOS media session alive so queued messages can play.
-    $silentAudio.play().catch(() => {});
     $chRxAudio.play().catch(() => {});
     if (rxAudioCtx && rxAudioCtx.state === 'suspended') rxAudioCtx.resume().catch(() => {});
     // Refresh push subscription so it stays valid after a long background period
