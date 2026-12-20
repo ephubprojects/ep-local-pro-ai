@@ -551,10 +551,6 @@
   box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
-.menu-item-card:hover .menu-item-actions {
-  opacity: 1;
-}
-
 .menu-item-emoji {
   font-size: 2.4rem;
   line-height: 1;
@@ -587,8 +583,6 @@
   right: 10px;
   display: flex;
   gap: 4px;
-  opacity: 0;
-  transition: opacity 0.15s;
 }
 
 .btn-icon {

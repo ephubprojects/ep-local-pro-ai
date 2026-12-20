@@ -612,8 +612,9 @@ function openKitchenDisplay(orderId, data) {
 }
 
 // ── Digital Menu ─────────────────────────────────────────────
-let _dmData      = { profile: {}, categories: [], items: [], settings: {} };
-let _dmActiveCat = 'all';
+let _dmData         = { profile: {}, categories: [], items: [], settings: {} };
+let _dmActiveCat    = 'all';
+let _dmItemImageUrl = '';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -846,8 +847,18 @@ function dmOpenItemModal(itemId) {
   qs('#dmItemEmoji').value     = item?.emoji       || '';
   qs('#dmItemPrice').value     = item?.price != null ? item.price : '';
   qs('#dmItemDesc').value      = item?.description || '';
-  qs('#dmItemImageUrl').value  = item?.imageUrl    || '';
   qs('#dmItemSpicy').value     = item?.spicyLevel  || 0;
+
+  // Image state
+  _dmItemImageUrl = item?.imageUrl || '';
+  const _imgPrev  = qs('#dmItemImgPreview');
+  const _imgRm    = qs('#dmItemImgRemove');
+  const _imgSt    = qs('#dmItemImgStatus');
+  const _imgFile  = qs('#dmItemImgFile');
+  if (_imgPrev)  { _imgPrev.style.backgroundImage = _dmItemImageUrl ? `url('${_dmItemImageUrl}')` : ''; _imgPrev.style.display = _dmItemImageUrl ? 'block' : 'none'; }
+  if (_imgRm)    _imgRm.style.display   = _dmItemImageUrl ? 'inline' : 'none';
+  if (_imgSt)    _imgSt.textContent     = '';
+  if (_imgFile)  _imgFile.value         = '';
   qs('#dmItemSpecial').checked   = item?.isSpecial  || false;
   qs('#dmItemAvailable').checked = item?.available !== false;
 
@@ -872,7 +883,7 @@ async function dmSaveItem() {
     emoji:       qs('#dmItemEmoji').value.trim()    || '🍽️',
     price,
     description: qs('#dmItemDesc').value.trim(),
-    imageUrl:    qs('#dmItemImageUrl').value.trim(),
+    imageUrl:    _dmItemImageUrl,
     categoryId:  qs('#dmItemCategory').value,
     spicyLevel:  parseInt(qs('#dmItemSpicy').value) || 0,
     isSpecial:   qs('#dmItemSpecial').checked,
@@ -895,6 +906,38 @@ async function dmSaveItem() {
     showToast('Failed to save item.', 'error');
   }
 }
+
+window.uploadMenuItemImage = async function(input) {
+  const file = input.files?.[0];
+  if (!file || !bizId) return;
+  const st = qs('#dmItemImgStatus');
+  if (st) st.textContent = 'Uploading…';
+  try {
+    const r    = storageRef(storage, `menu_items/${bizId}/${Date.now()}_${file.name}`);
+    const snap = await uploadBytes(r, file, { contentType: file.type });
+    _dmItemImageUrl = await getDownloadURL(snap.ref);
+    const prev = qs('#dmItemImgPreview');
+    if (prev) { prev.style.backgroundImage = `url('${_dmItemImageUrl}')`; prev.style.display = 'block'; }
+    const rm = qs('#dmItemImgRemove');
+    if (rm) rm.style.display = 'inline';
+    if (st) st.textContent = '✓ Photo uploaded';
+  } catch (e) {
+    console.error('uploadMenuItemImage:', e);
+    if (st) st.textContent = 'Upload failed. Try again.';
+  }
+};
+
+window._dmRemoveItemImg = function() {
+  _dmItemImageUrl = '';
+  const prev = qs('#dmItemImgPreview');
+  if (prev) { prev.style.backgroundImage = ''; prev.style.display = 'none'; }
+  const rm = qs('#dmItemImgRemove');
+  if (rm) rm.style.display = 'none';
+  const st = qs('#dmItemImgStatus');
+  if (st) st.textContent = '';
+  const fi = qs('#dmItemImgFile');
+  if (fi) fi.value = '';
+};
 
 window._dmEditItem   = (itemId) => dmOpenItemModal(itemId);
 window._dmDeleteItem = async (itemId) => {

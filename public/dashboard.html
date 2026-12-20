@@ -1732,8 +1732,16 @@
         <textarea id="dmItemDesc" rows="2" placeholder="Fresh tomato sauce, mozzarella, basil…"></textarea>
       </div>
       <div class="form-group" style="margin-top:12px;">
-        <label>Image URL <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-        <input type="url" id="dmItemImageUrl" placeholder="https://..." />
+        <label>Item Photo <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div id="dmItemImgPreview" style="display:none;width:64px;height:64px;border-radius:8px;background-size:cover;background-position:center;border:1px solid var(--border);flex-shrink:0;"></div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <input type="file" id="dmItemImgFile" accept="image/*" style="display:none" onchange="window.uploadMenuItemImage(this)"/>
+            <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:6px 14px;" onclick="document.getElementById('dmItemImgFile').click()">📷 Upload Photo</button>
+            <span id="dmItemImgStatus" style="font-size:0.75rem;color:var(--muted);"></span>
+          </div>
+          <button type="button" id="dmItemImgRemove" style="display:none;background:none;border:none;color:var(--red,#ef4444);cursor:pointer;font-size:0.82rem;padding:4px;" onclick="window._dmRemoveItemImg()">✕ Remove</button>
+        </div>
       </div>
       <div class="form-row" style="margin-top:12px;align-items:flex-end;">
         <div class="form-group">
