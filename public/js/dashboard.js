@@ -1591,7 +1591,7 @@ window.vpSelect = (voiceId) => {
 
 window.vpPreview = async (voiceId) => {
   const agentId = qs('#agentIdInput')?.value.trim();
-  if (!agentId) { showToast('Enter your ElevenLabs Agent ID first to preview voices.', 'error'); return; }
+  if (!agentId) { showToast('Enter your AI Agent ID first to preview voices.', 'error'); return; }
   aitwVoiceId = voiceId;
   await startAiTestCall();
 };
@@ -1758,7 +1758,7 @@ function setAitwStatus(msg) {
 async function startAiTestCall() {
   const agentId = qs('#agentIdInput')?.value.trim();
   if (!agentId) {
-    showToast('Enter your ElevenLabs Agent ID first.', 'error');
+    showToast('Enter your AI Agent ID first.', 'error');
     return;
   }
 
